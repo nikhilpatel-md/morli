@@ -13,18 +13,39 @@
   "bytes": 10892,
   "flags": []
  },
- "10a2nax": {
-  "text": "ઢોલ અને દડો",
-  "duration": 1.584,
-  "peak_db": -5.2,
-  "bytes": 9740,
-  "flags": []
- },
  "10ey9sk": {
   "text": "નળ",
   "duration": 0.816,
   "peak_db": -3.7,
   "bytes": 5132,
+  "flags": []
+ },
+ "10kez93": {
+  "text": "મોરલીનું સફરજન",
+  "duration": 1.944,
+  "peak_db": -4.2,
+  "bytes": 11900,
+  "flags": []
+ },
+ "1179xqk": {
+  "text": "જમવામાં",
+  "duration": 1.104,
+  "peak_db": -3.8,
+  "bytes": 6860,
+  "flags": []
+ },
+ "117elis": {
+  "text": "પુસ્તક",
+  "duration": 0.744,
+  "peak_db": -4.1,
+  "bytes": 4700,
+  "flags": []
+ },
+ "11curc5": {
+  "text": "તાળી",
+  "duration": 0.984,
+  "peak_db": -4.4,
+  "bytes": 6140,
   "flags": []
  },
  "11h03ui": {
@@ -55,6 +76,13 @@
   "bytes": 14348,
   "flags": []
  },
+ "12dzoq8": {
+  "text": "ભોજન",
+  "duration": 0.96,
+  "peak_db": -3.0,
+  "bytes": 5996,
+  "flags": []
+ },
  "12gk4fj": {
   "text": "કેમ છો?",
   "duration": 0.888,
@@ -62,25 +90,18 @@
   "bytes": 5564,
   "flags": []
  },
+ "12yfahk": {
+  "text": "ગરબા",
+  "duration": 0.936,
+  "peak_db": -3.2,
+  "bytes": 5852,
+  "flags": []
+ },
  "1304tmr": {
   "text": "અ અક્ષર",
   "duration": 1.08,
   "peak_db": -3.5,
   "bytes": 6716,
-  "flags": []
- },
- "13sr2mh": {
-  "text": "ધન, કનક અને નળ — ખૂબ સરસ!",
-  "duration": 3.648,
-  "peak_db": -3.5,
-  "bytes": 22124,
-  "flags": []
- },
- "13y0sh7": {
-  "text": "ઘર, છત્રી અને ખમણ!",
-  "duration": 2.184,
-  "peak_db": -4.6,
-  "bytes": 13340,
   "flags": []
  },
  "143409g": {
@@ -153,6 +174,13 @@
   "bytes": 9452,
   "flags": []
  },
+ "15otmo9": {
+  "text": "તો",
+  "duration": 0.816,
+  "peak_db": -5.3,
+  "bytes": 5132,
+  "flags": []
+ },
  "15szazu": {
   "text": "સૂરજ",
   "duration": 0.696,
@@ -181,25 +209,11 @@
   "bytes": 9452,
   "flags": []
  },
- "16b4gcw": {
-  "text": "છું",
-  "duration": 1.032,
-  "peak_db": -6.5,
-  "bytes": 6428,
-  "flags": []
- },
  "16c00f3": {
   "text": "મારું નામ માયા છે",
   "duration": 1.872,
   "peak_db": -4.0,
   "bytes": 11468,
-  "flags": []
- },
- "16p372z": {
-  "text": "તારો અને ધજા બોલો!",
-  "duration": 1.896,
-  "peak_db": -5.0,
-  "bytes": 11612,
   "flags": []
  },
  "16r1v2u": {
@@ -237,13 +251,6 @@
   "bytes": 8012,
   "flags": []
  },
- "1751bz3": {
-  "text": "બોલો",
-  "duration": 0.984,
-  "peak_db": -3.9,
-  "bytes": 6140,
-  "flags": []
- },
  "17d78ul": {
   "text": "કિ",
   "duration": 0.72,
@@ -256,6 +263,13 @@
   "duration": 0.864,
   "peak_db": -3.9,
   "bytes": 5420,
+  "flags": []
+ },
+ "17gk88p": {
+  "text": "વાદળ",
+  "duration": 0.96,
+  "peak_db": -2.2,
+  "bytes": 5996,
   "flags": []
  },
  "17hb4l0": {
@@ -286,13 +300,6 @@
   "bytes": 8444,
   "flags": []
  },
- "18j8420": {
-  "text": "વાહ! ખગ અને ગજ, શાબાશ!",
-  "duration": 3.264,
-  "peak_db": -1.6,
-  "bytes": 19820,
-  "flags": []
- },
  "18y9vlw": {
   "text": "મજામાં! મને કેરી ભાવે છે!",
   "duration": 2.664,
@@ -300,17 +307,10 @@
   "bytes": 16220,
   "flags": []
  },
- "19dsvo4": {
-  "text": "દાદા અને કેરી",
-  "duration": 1.536,
-  "peak_db": -3.3,
-  "bytes": 9452,
-  "flags": []
- },
- "19kbm17": {
-  "text": "લાવ્યા",
+ "19sy05x": {
+  "text": "પાસે",
   "duration": 0.912,
-  "peak_db": -3.9,
+  "peak_db": -2.0,
   "bytes": 5708,
   "flags": []
  },
@@ -319,6 +319,13 @@
   "duration": 1.272,
   "peak_db": -4.8,
   "bytes": 7868,
+  "flags": []
+ },
+ "1a3faa5": {
+  "text": "આભાર બા! ચાલો ફળ ખાઈએ!",
+  "duration": 2.304,
+  "peak_db": -3.2,
+  "bytes": 14060,
   "flags": []
  },
  "1a3zrk0": {
@@ -342,11 +349,11 @@
   "bytes": 12908,
   "flags": []
  },
- "1adoeiv": {
-  "text": "એક ગજ અને એક ઝાડ!",
-  "duration": 2.016,
-  "peak_db": -6.4,
-  "bytes": 12332,
+ "1agpkj6": {
+  "text": "જય સ્વામિનારાયણ! ભોજન ખૂબ મીઠું છે!",
+  "duration": 3.504,
+  "peak_db": -4.2,
+  "bytes": 21260,
   "flags": []
  },
  "1alc0c2": {
@@ -356,11 +363,25 @@
   "bytes": 15212,
   "flags": []
  },
- "1b73lh5": {
-  "text": "ઘરે",
-  "duration": 0.744,
-  "peak_db": -6.6,
-  "bytes": 4700,
+ "1au2z4n": {
+  "text": "આભાર મામા! આવો, બેસો અને ખાઓ!",
+  "duration": 3.504,
+  "peak_db": -1.1,
+  "bytes": 21260,
+  "flags": []
+ },
+ "1b3qdx1": {
+  "text": "આવ્યા",
+  "duration": 0.864,
+  "peak_db": -3.6,
+  "bytes": 5420,
+  "flags": []
+ },
+ "1b91l07": {
+  "text": "મોરલીએ પતંગ પકડી લીધો!",
+  "duration": 2.136,
+  "peak_db": -7.1,
+  "bytes": 13052,
   "flags": []
  },
  "1bd139j": {
@@ -368,6 +389,20 @@
   "duration": 1.32,
   "peak_db": -7.2,
   "bytes": 8156,
+  "flags": []
+ },
+ "1betutd": {
+  "text": "બગીચામાં",
+  "duration": 1.08,
+  "peak_db": -5.6,
+  "bytes": 6716,
+  "flags": []
+ },
+ "1bj1sav": {
+  "text": "દિવાળી",
+  "duration": 1.152,
+  "peak_db": -6.3,
+  "bytes": 7148,
   "flags": []
  },
  "1bntscj": {
@@ -384,11 +419,11 @@
   "bytes": 5852,
   "flags": []
  },
- "1ckq8jc": {
-  "text": "એક અનાર અને એક ઓશીકું!",
-  "duration": 2.136,
+ "1ceshbb": {
+  "text": "ઊડી",
+  "duration": 0.816,
   "peak_db": -5.5,
-  "bytes": 13052,
+  "bytes": 5132,
   "flags": []
  },
  "1d32h5y": {
@@ -433,11 +468,25 @@
   "bytes": 7292,
   "flags": []
  },
+ "1dodi6u": {
+  "text": "સાથે",
+  "duration": 0.864,
+  "peak_db": -0.5,
+  "bytes": 5420,
+  "flags": []
+ },
  "1dpirh2": {
   "text": "દ અને સ — દસ!",
   "duration": 2.352,
   "peak_db": -2.7,
   "bytes": 14348,
+  "flags": []
+ },
+ "1e4e1an": {
+  "text": "ઘરમાં",
+  "duration": 1.128,
+  "peak_db": -2.5,
+  "bytes": 7004,
   "flags": []
  },
  "1e5q974": {
@@ -461,18 +510,18 @@
   "bytes": 6572,
   "flags": []
  },
- "1etzns4": {
-  "text": "આવો! હું મજામાં છું.",
-  "duration": 1.896,
-  "peak_db": -0.6,
-  "bytes": 11612,
-  "flags": []
- },
  "1eyu4pe": {
   "text": "છો?",
   "duration": 0.96,
   "peak_db": -4.7,
   "bytes": 5996,
+  "flags": []
+ },
+ "1f13otz": {
+  "text": "દેવ, બગીચામાં કોણ ગાય છે?",
+  "duration": 2.28,
+  "peak_db": -6.5,
+  "bytes": 13916,
   "flags": []
  },
  "1fd5ok5": {
@@ -510,11 +559,32 @@
   "bytes": 6860,
   "flags": []
  },
+ "1fo6bov": {
+  "text": "ચાલો, સાથે ખાઈએ!",
+  "duration": 2.208,
+  "peak_db": -6.2,
+  "bytes": 13484,
+  "flags": []
+ },
+ "1fuw9ho": {
+  "text": "મોરલી",
+  "duration": 1.152,
+  "peak_db": -3.0,
+  "bytes": 7148,
+  "flags": []
+ },
  "1g0jwpg": {
   "text": "ગાડી",
   "duration": 0.888,
   "peak_db": -3.5,
   "bytes": 5564,
+  "flags": []
+ },
+ "1g29s9a": {
+  "text": "મોર પાસે કેરી છે!",
+  "duration": 1.776,
+  "peak_db": -2.8,
+  "bytes": 10892,
   "flags": []
  },
  "1g2sjha": {
@@ -587,6 +657,13 @@
   "bytes": 10460,
   "flags": []
  },
+ "1hbter1": {
+  "text": "ક્યાં",
+  "duration": 0.672,
+  "peak_db": -4.3,
+  "bytes": 4268,
+  "flags": []
+ },
  "1hebfm0": {
   "text": "મામા ગાડી લાવ્યા!",
   "duration": 1.536,
@@ -599,6 +676,27 @@
   "duration": 1.824,
   "peak_db": -3.0,
   "bytes": 11180,
+  "flags": []
+ },
+ "1hz5kkc": {
+  "text": "વાહ! ડબ્બામાં તાજા લાડુ છે!",
+  "duration": 3.072,
+  "peak_db": -4.3,
+  "bytes": 18668,
+  "flags": []
+ },
+ "1i7tjpw": {
+  "text": "રસોડામાં ગરમ રોટલી અને દાળ છે!",
+  "duration": 2.664,
+  "peak_db": -6.5,
+  "bytes": 16220,
+  "flags": []
+ },
+ "1i946ru": {
+  "text": "માતાજી",
+  "duration": 1.392,
+  "peak_db": -5.7,
+  "bytes": 8588,
   "flags": []
  },
  "1icqvub": {
@@ -678,13 +776,6 @@
   "bytes": 11468,
   "flags": []
  },
- "1jyd6vw": {
-  "text": "દાદા ઘરે છે અને મામા ગાડી લાવ્યા!",
-  "duration": 3.288,
-  "peak_db": -2.4,
-  "bytes": 19964,
-  "flags": []
- },
  "1jzzrgh": {
   "text": "ફ અક્ષર",
   "duration": 1.248,
@@ -713,11 +804,25 @@
   "bytes": 21548,
   "flags": []
  },
+ "1kf3wcm": {
+  "text": "મીઠાઈ",
+  "duration": 1.032,
+  "peak_db": -5.3,
+  "bytes": 6428,
+  "flags": []
+ },
  "1ktthp7": {
   "text": "ઝ અક્ષર",
   "duration": 1.272,
   "peak_db": -5.7,
   "bytes": 7868,
+  "flags": []
+ },
+ "1l4ue9u": {
+  "text": "ચાલો, સાથે મળીને થાળી પીરસીએ!",
+  "duration": 2.952,
+  "peak_db": -3.3,
+  "bytes": 17948,
   "flags": []
  },
  "1l7st9m": {
@@ -811,6 +916,13 @@
   "bytes": 4412,
   "flags": []
  },
+ "1njv8zo": {
+  "text": "એમાં",
+  "duration": 1.2,
+  "peak_db": -3.0,
+  "bytes": 7436,
+  "flags": []
+ },
  "1nlwtel": {
   "text": "ઘર",
   "duration": 0.744,
@@ -825,11 +937,25 @@
   "bytes": 10604,
   "flags": []
  },
+ "1no934v": {
+  "text": "નવરાત્રી",
+  "duration": 1.224,
+  "peak_db": -3.7,
+  "bytes": 7580,
+  "flags": []
+ },
  "1nr3b73": {
   "text": "ઇ, ઇમારત",
   "duration": 1.8,
   "peak_db": -5.5,
   "bytes": 11036,
+  "flags": []
+ },
+ "1o6v9ya": {
+  "text": "હોળી",
+  "duration": 0.912,
+  "peak_db": -4.5,
+  "bytes": 5708,
   "flags": []
  },
  "1o71pa5": {
@@ -858,6 +984,13 @@
   "duration": 1.152,
   "peak_db": -4.5,
   "bytes": 7148,
+  "flags": []
+ },
+ "1oqhbf1": {
+  "text": "મળીને",
+  "duration": 1.104,
+  "peak_db": -3.7,
+  "bytes": 6860,
   "flags": []
  },
  "1oucz9y": {
@@ -900,6 +1033,13 @@
   "duration": 1.68,
   "peak_db": -3.5,
   "bytes": 10316,
+  "flags": []
+ },
+ "1pptz00": {
+  "text": "મીઠું",
+  "duration": 0.936,
+  "peak_db": -7.8,
+  "bytes": 5852,
   "flags": []
  },
  "1q1t54i": {
@@ -958,11 +1098,11 @@
   "bytes": 6284,
   "flags": []
  },
- "1s9z0f2": {
-  "text": "થાળી અને ઠંડું ટમેટું!",
-  "duration": 2.088,
-  "peak_db": -3.2,
-  "bytes": 12764,
+ "1s6c7eq": {
+  "text": "દેખાય",
+  "duration": 1.104,
+  "peak_db": -6.6,
+  "bytes": 6860,
   "flags": []
  },
  "1sbru31": {
@@ -979,11 +1119,39 @@
   "bytes": 4556,
   "flags": []
  },
- "1tbvtxv": {
-  "text": "મળીશું",
-  "duration": 0.96,
-  "peak_db": -3.5,
-  "bytes": 5996,
+ "1sl9wr4": {
+  "text": "ગાતો મોર",
+  "duration": 1.272,
+  "peak_db": -3.2,
+  "bytes": 7868,
+  "flags": []
+ },
+ "1t7pi5s": {
+  "text": "દાદા, કેરી ક્યાં છે?",
+  "duration": 1.848,
+  "peak_db": -4.0,
+  "bytes": 11324,
+  "flags": []
+ },
+ "1tapxel": {
+  "text": "સુગંધ",
+  "duration": 0.84,
+  "peak_db": -5.2,
+  "bytes": 5276,
+  "flags": []
+ },
+ "1tl1q1u": {
+  "text": "બા, આજે જમવામાં શું બન્યું છે?",
+  "duration": 2.76,
+  "peak_db": -3.8,
+  "bytes": 16796,
+  "flags": []
+ },
+ "1tnypss": {
+  "text": "દેવ",
+  "duration": 0.768,
+  "peak_db": -4.8,
+  "bytes": 4844,
   "flags": []
  },
  "1tnzdso": {
@@ -1021,6 +1189,13 @@
   "bytes": 4412,
   "flags": []
  },
+ "1tx2oif": {
+  "text": "બાનું ગરમ ભોજન",
+  "duration": 1.728,
+  "peak_db": -4.1,
+  "bytes": 10604,
+  "flags": []
+ },
  "1u0fig3": {
   "text": "થ અક્ષર",
   "duration": 1.728,
@@ -1033,6 +1208,13 @@
   "duration": 0.576,
   "peak_db": -4.2,
   "bytes": 3692,
+  "flags": []
+ },
+ "1udw8gi": {
+  "text": "ઉત્તરાયણ",
+  "duration": 1.176,
+  "peak_db": -6.6,
+  "bytes": 7292,
   "flags": []
  },
  "1ufx02o": {
@@ -1063,6 +1245,13 @@
   "bytes": 9020,
   "flags": []
  },
+ "1uvb5yk": {
+  "text": "ખાઓ",
+  "duration": 0.648,
+  "peak_db": -3.2,
+  "bytes": 4124,
+  "flags": []
+ },
  "1vaewu1": {
   "text": "ટમેટું",
   "duration": 1.368,
@@ -1077,18 +1266,18 @@
   "bytes": 4844,
   "flags": []
  },
+ "1vpcdqs": {
+  "text": "આકાશ",
+  "duration": 1.08,
+  "peak_db": -0.8,
+  "bytes": 6716,
+  "flags": []
+ },
  "1wtyhxo": {
   "text": "કમળ અને ઝાડ!",
   "duration": 1.68,
   "peak_db": -5.5,
   "bytes": 10316,
-  "flags": []
- },
- "1wz0tse": {
-  "text": "ડબ્બો, દડો અને ઢોલ!",
-  "duration": 2.712,
-  "peak_db": -4.6,
-  "bytes": 16508,
   "flags": []
  },
  "1x2mrxi": {
@@ -1103,6 +1292,13 @@
   "duration": 1.584,
   "peak_db": -3.5,
   "bytes": 9740,
+  "flags": []
+ },
+ "1xjky1a": {
+  "text": "ગરમ",
+  "duration": 0.768,
+  "peak_db": -2.5,
+  "bytes": 4844,
   "flags": []
  },
  "1xwdxrc": {
@@ -1147,18 +1343,25 @@
   "bytes": 12044,
   "flags": []
  },
+ "2iv9rn": {
+  "text": "ફિરકી",
+  "duration": 0.888,
+  "peak_db": -3.1,
+  "bytes": 5564,
+  "flags": []
+ },
+ "2jt0d4": {
+  "text": "પિચકારી",
+  "duration": 1.176,
+  "peak_db": -4.6,
+  "bytes": 7292,
+  "flags": []
+ },
  "2ponp2": {
   "text": "આવો, બેસો!",
   "duration": 1.92,
   "peak_db": -0.5,
   "bytes": 11756,
-  "flags": []
- },
- "343t1u": {
-  "text": "હું",
-  "duration": 0.792,
-  "peak_db": -5.3,
-  "bytes": 4988,
   "flags": []
  },
  "37brw4": {
@@ -1175,18 +1378,18 @@
   "bytes": 6860,
   "flags": []
  },
+ "3irubb": {
+  "text": "મીઠી",
+  "duration": 1.056,
+  "peak_db": -6.3,
+  "bytes": 6572,
+  "flags": []
+ },
  "3j0u6k": {
   "text": "થાળી",
   "duration": 1.08,
   "peak_db": -3.8,
   "bytes": 6716,
-  "flags": []
- },
- "3j8rjm": {
-  "text": "વડ અને દસ ફળ!",
-  "duration": 1.944,
-  "peak_db": -6.1,
-  "bytes": 11900,
   "flags": []
  },
  "3n2jdz": {
@@ -1217,6 +1420,27 @@
   "bytes": 10028,
   "flags": []
  },
+ "47ixf3": {
+  "text": "કેરી ઘરમાં નથી!",
+  "duration": 1.872,
+  "peak_db": -4.9,
+  "bytes": 11468,
+  "flags": []
+ },
+ "4alumw": {
+  "text": "પીરસીએ",
+  "duration": 1.128,
+  "peak_db": -6.1,
+  "bytes": 7004,
+  "flags": []
+ },
+ "4oojgv": {
+  "text": "કોણ",
+  "duration": 0.744,
+  "peak_db": -4.1,
+  "bytes": 4700,
+  "flags": []
+ },
  "4spi2a": {
   "text": "દાદી",
   "duration": 0.912,
@@ -1245,11 +1469,18 @@
   "bytes": 4412,
   "flags": []
  },
- "58g2j5": {
-  "text": "સૂરજ, પતંગ અને ભજન — શાબાશ!",
-  "duration": 3.696,
-  "peak_db": -2.7,
-  "bytes": 22412,
+ "5dchmk": {
+  "text": "દાળ",
+  "duration": 0.96,
+  "peak_db": -2.9,
+  "bytes": 5996,
+  "flags": []
+ },
+ "5jigl2": {
+  "text": "રંગીન પતંગ",
+  "duration": 1.368,
+  "peak_db": -5.7,
+  "bytes": 8444,
   "flags": []
  },
  "5oidx0": {
@@ -1259,18 +1490,18 @@
   "bytes": 8300,
   "flags": []
  },
+ "65pben": {
+  "text": "અહીં તો ગાય છે, મોર નથી!",
+  "duration": 2.208,
+  "peak_db": -4.3,
+  "bytes": 13484,
+  "flags": []
+ },
  "6nlvc5": {
   "text": "ટ અક્ષર",
   "duration": 1.224,
   "peak_db": -2.7,
   "bytes": 7580,
-  "flags": []
- },
- "6nq2hy": {
-  "text": "એક ઊંટ અને એક ઉંદર!",
-  "duration": 2.112,
-  "peak_db": -6.8,
-  "bytes": 12908,
   "flags": []
  },
  "6tbwgv": {
@@ -1294,13 +1525,6 @@
   "bytes": 9596,
   "flags": []
  },
- "7gkdti": {
-  "text": "જય સ્વામિનારાયણ દાદા! કેમ છો?",
-  "duration": 2.784,
-  "peak_db": -4.9,
-  "bytes": 16940,
-  "flags": []
- },
  "7j7bj6": {
   "text": "ઝ, ઝાડ",
   "duration": 1.92,
@@ -1308,11 +1532,11 @@
   "bytes": 11756,
   "flags": []
  },
- "8bszge": {
-  "text": "કમળ, મગર અને પવન!",
-  "duration": 2.232,
-  "peak_db": -4.0,
-  "bytes": 13628,
+ "8d7dfe": {
+  "text": "અહીં",
+  "duration": 0.792,
+  "peak_db": -2.9,
+  "bytes": 4988,
   "flags": []
  },
  "8lmtam": {
@@ -1329,6 +1553,13 @@
   "bytes": 4844,
   "flags": []
  },
+ "8t2phq": {
+  "text": "બન્યું",
+  "duration": 0.984,
+  "peak_db": -3.1,
+  "bytes": 6140,
+  "flags": []
+ },
  "9d400i": {
   "text": "પાણી અને કેરી",
   "duration": 1.608,
@@ -1341,6 +1572,13 @@
   "duration": 1.728,
   "peak_db": -1.9,
   "bytes": 10604,
+  "flags": []
+ },
+ "9jould": {
+  "text": "ઓહ",
+  "duration": 0.648,
+  "peak_db": -4.9,
+  "bytes": 4124,
   "flags": []
  },
  "9nkjz7": {
@@ -1413,18 +1651,11 @@
   "bytes": 26444,
   "flags": []
  },
- "ayt8jm": {
-  "text": "ઘર અને બસ બોલો!",
-  "duration": 1.824,
-  "peak_db": -6.6,
-  "bytes": 11180,
-  "flags": []
- },
- "b8p4hz": {
-  "text": "શાબાશ! આભાર ઊંટ અને ઉંદર!",
-  "duration": 3.408,
-  "peak_db": -4.4,
-  "bytes": 20684,
+ "arj2dc": {
+  "text": "જુઓ! બા પાસે સફરજન છે!",
+  "duration": 3.024,
+  "peak_db": -2.0,
+  "bytes": 18380,
   "flags": []
  },
  "bakn2k": {
@@ -1432,6 +1663,20 @@
   "duration": 2.832,
   "peak_db": -2.2,
   "bytes": 17228,
+  "flags": []
+ },
+ "bguusi": {
+  "text": "ઓહ! મારો પતંગ ક્યાં ઊડી ગયો?",
+  "duration": 2.376,
+  "peak_db": -2.7,
+  "bytes": 14492,
+  "flags": []
+ },
+ "bj2nr9": {
+  "text": "નાચે",
+  "duration": 1.032,
+  "peak_db": -4.8,
+  "bytes": 6428,
   "flags": []
  },
  "bpvqey": {
@@ -1469,11 +1714,11 @@
   "bytes": 5708,
   "flags": []
  },
- "c5edwh": {
-  "text": "ગજ અને કમળ",
-  "duration": 1.488,
-  "peak_db": -5.2,
-  "bytes": 9164,
+ "c5q4el": {
+  "text": "મારો",
+  "duration": 0.912,
+  "peak_db": -4.4,
+  "bytes": 5708,
   "flags": []
  },
  "c8516o": {
@@ -1501,6 +1746,34 @@
   "text": "અને",
   "duration": 0.984,
   "peak_db": -6.0,
+  "bytes": 6140,
+  "flags": []
+ },
+ "cg2hr9": {
+  "text": "લીધો",
+  "duration": 0.984,
+  "peak_db": -4.0,
+  "bytes": 6140,
+  "flags": []
+ },
+ "cle9y": {
+  "text": "ડબ્બામાં",
+  "duration": 1.152,
+  "peak_db": -1.6,
+  "bytes": 7148,
+  "flags": []
+ },
+ "cmpdm": {
+  "text": "દાંડિયા",
+  "duration": 0.984,
+  "peak_db": -3.2,
+  "bytes": 6140,
+  "flags": []
+ },
+ "cmzb95": {
+  "text": "નથી",
+  "duration": 0.984,
+  "peak_db": -6.6,
   "bytes": 6140,
   "flags": []
  },
@@ -1532,6 +1805,13 @@
   "bytes": 9164,
   "flags": []
  },
+ "dcoh3s": {
+  "text": "ઉડાવીએ",
+  "duration": 0.864,
+  "peak_db": -6.1,
+  "bytes": 5420,
+  "flags": []
+ },
  "dlmxqm": {
   "text": "લાડુ",
   "duration": 0.864,
@@ -1544,6 +1824,20 @@
   "duration": 0.984,
   "peak_db": -7.5,
   "bytes": 6140,
+  "flags": []
+ },
+ "dtqf77": {
+  "text": "અહીં તો અનાર છે, સફરજન નથી!",
+  "duration": 2.928,
+  "peak_db": -4.4,
+  "bytes": 17804,
+  "flags": []
+ },
+ "dyz6jy": {
+  "text": "સફરજન",
+  "duration": 1.368,
+  "peak_db": -5.3,
+  "bytes": 8444,
   "flags": []
  },
  "e5kqxi": {
@@ -1574,6 +1868,13 @@
   "bytes": 10460,
   "flags": []
  },
+ "ervrbh": {
+  "text": "તાજા",
+  "duration": 0.816,
+  "peak_db": -1.0,
+  "bytes": 5132,
+  "flags": []
+ },
  "ewlrg9": {
   "text": "કેરી",
   "duration": 1.008,
@@ -1593,6 +1894,13 @@
   "duration": 2.064,
   "peak_db": -2.3,
   "bytes": 12620,
+  "flags": []
+ },
+ "f92g77": {
+  "text": "વાહ મોરલી! તું સરસ ગાય છે!",
+  "duration": 2.64,
+  "peak_db": -3.6,
+  "bytes": 16076,
   "flags": []
  },
  "fe6py9": {
@@ -1616,6 +1924,20 @@
   "bytes": 10604,
   "flags": []
  },
+ "fr1enq": {
+  "text": "રંગ",
+  "duration": 0.768,
+  "peak_db": -3.9,
+  "bytes": 4844,
+  "flags": []
+ },
+ "fr6b8g": {
+  "text": "માયા",
+  "duration": 1.032,
+  "peak_db": -3.5,
+  "bytes": 6428,
+  "flags": []
+ },
  "frqbiz": {
   "text": "મારા",
   "duration": 1.008,
@@ -1628,6 +1950,13 @@
   "duration": 2.112,
   "peak_db": -2.3,
   "bytes": 12908,
+  "flags": []
+ },
+ "fu1dkl": {
+  "text": "ચાંદો",
+  "duration": 1.272,
+  "peak_db": -3.8,
+  "bytes": 7868,
   "flags": []
  },
  "fwojl7": {
@@ -1644,11 +1973,39 @@
   "bytes": 5708,
   "flags": []
  },
+ "g0npf2": {
+  "text": "રંગોળી",
+  "duration": 0.864,
+  "peak_db": -4.9,
+  "bytes": 5420,
+  "flags": []
+ },
  "g8e7i0": {
   "text": "ફૂલ સરસ છે!",
   "duration": 1.368,
   "peak_db": -3.6,
   "bytes": 8444,
+  "flags": []
+ },
+ "g8pmx": {
+  "text": "તું",
+  "duration": 0.552,
+  "peak_db": -3.8,
+  "bytes": 3548,
+  "flags": []
+ },
+ "g9bzc1": {
+  "text": "મામાની મીઠાઈ",
+  "duration": 1.656,
+  "peak_db": -4.6,
+  "bytes": 10172,
+  "flags": []
+ },
+ "gc9yr0": {
+  "text": "માયા, મારું સફરજન ક્યાં છે?",
+  "duration": 3.072,
+  "peak_db": -4.0,
+  "bytes": 18668,
   "flags": []
  },
  "gh3rfb": {
@@ -1665,11 +2022,11 @@
   "bytes": 9884,
   "flags": []
  },
- "guz0ut": {
-  "text": "કમળ અને જગ બોલો!",
-  "duration": 1.848,
-  "peak_db": -5.7,
-  "bytes": 11324,
+ "h2jnin": {
+  "text": "ચાલો, ફરી પતંગ ઉડાવીએ!",
+  "duration": 2.376,
+  "peak_db": -4.9,
+  "bytes": 14492,
   "flags": []
  },
  "h5fb64": {
@@ -1679,20 +2036,6 @@
   "bytes": 4844,
   "flags": []
  },
- "h6qtfc": {
-  "text": "ચાલો રમીએ! આભાર, ફરી મળીશું!",
-  "duration": 3.408,
-  "peak_db": -1.8,
-  "bytes": 20684,
-  "flags": []
- },
- "h9vlwy": {
-  "text": "ઇમારત અને ઈંટ બોલો!",
-  "duration": 1.992,
-  "peak_db": -6.0,
-  "bytes": 12188,
-  "flags": []
- },
  "hcdjhn": {
   "text": "મજામાં",
   "duration": 0.816,
@@ -1700,11 +2043,25 @@
   "bytes": 5132,
   "flags": []
  },
+ "hdh6m5": {
+  "text": "મામા આવ્યા! ડબ્બામાં શું છે?",
+  "duration": 2.568,
+  "peak_db": -4.4,
+  "bytes": 15644,
+  "flags": []
+ },
  "hk9jqq": {
   "text": "ચમચી",
   "duration": 0.912,
   "peak_db": -5.6,
   "bytes": 5708,
+  "flags": []
+ },
+ "i2k17n": {
+  "text": "લાલ",
+  "duration": 0.696,
+  "peak_db": -5.7,
+  "bytes": 4412,
   "flags": []
  },
  "icchg2": {
@@ -1740,6 +2097,20 @@
   "duration": 1.8,
   "peak_db": -5.0,
   "bytes": 11036,
+  "flags": []
+ },
+ "iw8v8s": {
+  "text": "પકડી",
+  "duration": 1.032,
+  "peak_db": -1.4,
+  "bytes": 6428,
+  "flags": []
+ },
+ "ixu33s": {
+  "text": "ખાઈએ",
+  "duration": 1.08,
+  "peak_db": -0.7,
+  "bytes": 6716,
   "flags": []
  },
  "j6p372": {
@@ -1796,6 +2167,13 @@
   "duration": 0.768,
   "peak_db": -1.9,
   "bytes": 4844,
+  "flags": []
+ },
+ "jnmmg6": {
+  "text": "ઝાડ પાસે મોર નાચે છે!",
+  "duration": 2.016,
+  "peak_db": -3.7,
+  "bytes": 12332,
   "flags": []
  },
  "js5wtd": {
@@ -1875,6 +2253,20 @@
   "bytes": 10316,
   "flags": []
  },
+ "ln85m6": {
+  "text": "કેરી ક્યાં છે?",
+  "duration": 1.56,
+  "peak_db": -4.6,
+  "bytes": 9596,
+  "flags": []
+ },
+ "lvck0k": {
+  "text": "શું એમાં ફૂલ છે? ના, મીઠી સુગંધ છે!",
+  "duration": 4.152,
+  "peak_db": -5.5,
+  "bytes": 25148,
+  "flags": []
+ },
  "msdopg": {
   "text": "એ, એક",
   "duration": 1.632,
@@ -1896,11 +2288,11 @@
   "bytes": 8732,
   "flags": []
  },
- "n9y85i": {
-  "text": "બા, મને કેરી અને લાડુ ભાવે છે!",
-  "duration": 3.072,
-  "peak_db": -0.9,
-  "bytes": 18668,
+ "neixr": {
+  "text": "દીવો",
+  "duration": 0.84,
+  "peak_db": -3.3,
+  "bytes": 5276,
   "flags": []
  },
  "nlfnuc": {
@@ -1908,6 +2300,13 @@
   "duration": 1.32,
   "peak_db": -4.4,
   "bytes": 8156,
+  "flags": []
+ },
+ "nm2guc": {
+  "text": "શુભ દિવાળી",
+  "duration": 1.44,
+  "peak_db": -5.9,
+  "bytes": 8876,
   "flags": []
  },
  "nmjo27": {
@@ -1936,6 +2335,13 @@
   "duration": 1.344,
   "peak_db": -4.3,
   "bytes": 8300,
+  "flags": []
+ },
+ "o33hku": {
+  "text": "જુઓ",
+  "duration": 0.768,
+  "peak_db": -5.5,
+  "bytes": 4844,
   "flags": []
  },
  "oppqec": {
@@ -1971,6 +2377,13 @@
   "duration": 1.56,
   "peak_db": -5.3,
   "bytes": 9596,
+  "flags": []
+ },
+ "px3hsv": {
+  "text": "શું",
+  "duration": 0.864,
+  "peak_db": -6.8,
+  "bytes": 5420,
   "flags": []
  },
  "q3u648": {
@@ -2029,11 +2442,11 @@
   "bytes": 6284,
   "flags": []
  },
- "s9vrlu": {
-  "text": "બનાવે",
-  "duration": 0.96,
-  "peak_db": -1.8,
-  "bytes": 5996,
+ "sq76bb": {
+  "text": "આજે",
+  "duration": 1.032,
+  "peak_db": -2.1,
+  "bytes": 6428,
   "flags": []
  },
  "swtzog": {
@@ -2050,11 +2463,18 @@
   "bytes": 13484,
   "flags": []
  },
- "tnfme1": {
-  "text": "પાણી, દૂધ, લાડુ અને કેરી!",
-  "duration": 2.928,
-  "peak_db": -1.9,
-  "bytes": 17804,
+ "t2icwf": {
+  "text": "ગયો",
+  "duration": 0.912,
+  "peak_db": -2.7,
+  "bytes": 5708,
+  "flags": []
+ },
+ "t5j862": {
+  "text": "એક, બે, ત્રણ",
+  "duration": 2.808,
+  "peak_db": -3.7,
+  "bytes": 17084,
   "flags": []
  },
  "tutpkl": {
@@ -2076,6 +2496,13 @@
   "duration": 1.128,
   "peak_db": -3.4,
   "bytes": 7004,
+  "flags": []
+ },
+ "ubjhbz": {
+  "text": "મોરલીએ",
+  "duration": 1.008,
+  "peak_db": -5.1,
+  "bytes": 6284,
   "flags": []
  },
  "uhd8c8": {
@@ -2148,11 +2575,11 @@
   "bytes": 5564,
   "flags": []
  },
- "wbwq39": {
-  "text": "એક મોર અને ફૂલ સરસ છે!",
-  "duration": 2.328,
-  "peak_db": -6.4,
-  "bytes": 14204,
+ "wc2lyc": {
+  "text": "વાદળ પાસે લાલ પતંગ દેખાય છે!",
+  "duration": 2.832,
+  "peak_db": -2.7,
+  "bytes": 17228,
   "flags": []
  },
  "wcuch4": {
@@ -2174,6 +2601,13 @@
   "duration": 1.608,
   "peak_db": -5.1,
   "bytes": 9884,
+  "flags": []
+ },
+ "xd2n5v": {
+  "text": "ના",
+  "duration": 0.672,
+  "peak_db": -4.1,
+  "bytes": 4268,
   "flags": []
  },
  "xd7p59": {
@@ -2204,6 +2638,13 @@
   "bytes": 4700,
   "flags": []
  },
+ "xzx54e": {
+  "text": "રસોડામાં",
+  "duration": 1.224,
+  "peak_db": -5.6,
+  "bytes": 7580,
+  "flags": []
+ },
  "ycg6ok": {
   "text": "હવે વાક્યો બોલીએ!",
   "duration": 1.68,
@@ -2223,6 +2664,13 @@
   "duration": 0.72,
   "peak_db": -4.5,
   "bytes": 4556,
+  "flags": []
+ },
+ "z52evk": {
+  "text": "તલના લાડુ",
+  "duration": 1.272,
+  "peak_db": -0.8,
+  "bytes": 7868,
   "flags": []
  },
  "zdx97s": {

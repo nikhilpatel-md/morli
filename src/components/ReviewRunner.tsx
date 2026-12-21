@@ -10,6 +10,7 @@ import { getDueReviewIds, getTrackedReviewIds } from "@/lib/progress";
 import { saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { AudioPair, useAutoSpeak } from "./Speak";
+import { SpeakCompare } from "./SpeakCompare";
 import { Button } from "./ui/button";
 
 export function ReviewRunner({
@@ -113,6 +114,12 @@ export function ReviewRunner({
               </>
             )}
           </div>
+
+          <SpeakCompare
+            compact
+            targetGu={currentItem.gu}
+            targetLatin={currentItem.latin}
+          />
 
           <div className="grid grid-cols-1 gap-2.5">
             {choices.map((choice) => {

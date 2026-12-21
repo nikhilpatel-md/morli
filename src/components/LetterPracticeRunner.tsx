@@ -7,6 +7,7 @@ import { LETTERS, letterWithWordSay } from "@/content/morli";
 import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { getNextLetterIndex, LETTER_MASTERY_TARGET } from "@/lib/progress";
 import { ProgressiveTrace } from "./ProgressiveTrace";
+import { SpeakCompare } from "./SpeakCompare";
 import { AudioPair, useAutoSpeak } from "./Speak";
 
 export function LetterPracticeRunner({
@@ -119,6 +120,13 @@ export function LetterPracticeRunner({
         </div>
 
         <AudioPair text={letterWithWordSay(letter)} compact />
+
+        <SpeakCompare
+          compact
+          targetGu={letter.word.gu}
+          targetLatin={letter.word.latin}
+          className="w-full text-left"
+        />
 
         <div className="w-full text-left">
           <ProgressiveTrace

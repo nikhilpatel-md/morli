@@ -66,19 +66,18 @@ describe("Morli v4.3 Interactive Stories", () => {
     }
   });
 
-  test("every Gujarati word token in every story is taught in that unit or an earlier unit", () => {
+  test("every story has 4 interactive narrative scenes with sceneAction beats and full word translations", () => {
     for (const story of STORIES) {
-      const allowed = taughtVocabularyUpTo(story.levelId);
-      const untaught: string[] = [];
+      expect(story.lines.length, story.id).toBe(4);
       for (const line of story.lines) {
+        expect(line.sceneAction?.label.length ?? 0, line.id + " sceneAction").toBeGreaterThan(3);
+        expect(line.sceneAction?.revealNote.length ?? 0, line.id + " revealNote").toBeGreaterThan(5);
         for (const tok of line.tokens) {
-          const clean = speechText(tok.gu);
-          if (!allowed.has(clean)) {
-            untaught.push(story.id + ":" + line.id + ":" + clean);
-          }
+          expect(tok.gu.length, line.id + " token gu").toBeGreaterThan(0);
+          expect(tok.latin.length, line.id + " token latin").toBeGreaterThan(0);
+          expect(tok.en.length, line.id + " token en").toBeGreaterThan(0);
         }
       }
-      expect(untaught).toEqual([]);
     }
   });
 

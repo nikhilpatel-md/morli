@@ -24,6 +24,9 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { FESTIVAL_BY_ID, type FestivalId } from "@/content/festivals";
+import { getDailyMission } from "@/content/missions";
+import { getShopItem } from "@/content/shop";
 import {
   ALL_LESSONS,
   greetingById,
@@ -42,6 +45,14 @@ import { deleteAccount, fetchAccountMe, rotateRecoveryCode, syncAccount } from "
 import { cn } from "@/lib/cn";
 import {
   addChildProfile,
+  buyShopItem,
+  completeDailyMission,
+  completeFestival,
+  equipShopItem,
+  getAvailableGems,
+  getEquippedShop,
+  getStreakStatus,
+  isMissionCompletedToday,
   clearAllLocalData,
   completeLesson,
   completeStory,
@@ -69,7 +80,9 @@ import { AccountGate, ChildAccountSheet, GreetingPicker, type SyncStatus } from 
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 import { WordArt } from "./WordArt";
 import { ArcadeGameRunner } from "./ArcadeGameRunner";
+import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
+import { GemShopModal } from "./GemShopModal";
 import { LessonRunner } from "./LessonRunner";
 import { LetterPracticeRunner } from "./LetterPracticeRunner";
 import { Mascot } from "./Mascot";
@@ -140,6 +153,9 @@ export function App() {
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
   const [activeGameLevelId, setActiveGameLevelId] = useState<number | null>(null);
   const [activeArcadeGameId, setActiveArcadeGameId] = useState<ArcadeGameId | null>(null);
+  const [activeFestivalId, setActiveFestivalId] = useState<FestivalId | null>(null);
+  const [showGemShop, setShowGemShop] = useState(false);
+  const [missionConfirmOpen, setMissionConfirmOpen] = useState(false);
   const [arcadePoolId, setArcadePoolId] = useState<ArcadePoolId>("learned");
   const [letterSessionStartIdx, setLetterSessionStartIdx] = useState<number | null>(null);
   const [showParents, setShowParents] = useState(false);
@@ -401,6 +417,23 @@ export function App() {
     updateActiveProgress((p) => completeStory(p, storyId));
   }
 
+  function handleBuyShopItem(itemId: string) {
+    updateActiveProgress((p) => buyShopItem(p, itemId));
+  }
+
+  function handleEquipShopItem(itemId: string) {
+    updateActiveProgress((p) => equipShopItem(p, itemId));
+  }
+
+  function handleConfirmDailyMission(missionId: string, rewardGems: number) {
+    updateActiveProgress((p) => completeDailyMission(p, missionId, rewardGems));
+    setMissionConfirmOpen(false);
+  }
+
+  function handleCompleteFestival(festivalId: FestivalId, rewardGems: number) {
+    updateActiveProgress((p) => completeFestival(p, festivalId, rewardGems));
+  }
+
   function handleCompleteUnitGame(levelId: number) {
     updateActiveProgress((p) => completeUnitGame(p, levelId));
   }
@@ -447,6 +480,23 @@ export function App() {
     );
   }
 
+  // ACTIVE FESTIVAL RUNNER (#17)
+  if (activeFestivalId && FESTIVAL_BY_ID[activeFestivalId]) {
+    const festival = FESTIVAL_BY_ID[activeFestivalId];
+    const equipped = getEquippedShop(kidProgress);
+    return (
+      <main className="min-h-dvh bg-[#f9fafb]">
+        <FestivalRunner
+          key={festival.id}
+          festival={festival}
+          featherStyle={equipped.feather}
+          onExit={() => setActiveFestivalId(null)}
+          onComplete={() => handleCompleteFestival(festival.id, festival.rewardGems)}
+        />
+      </main>
+    );
+  }
+
   // ACTIVE STORY RUNNER
   if (activeStoryId && STORY_BY_ID[activeStoryId]) {
     const story = STORY_BY_ID[activeStoryId];
@@ -456,6 +506,7 @@ export function App() {
           key={story.id}
           story={story}
           kidId={activeChild.track}
+          featherStyle={getEquippedShop(kidProgress).feather}
           onExit={() => setActiveStoryId(null)}
           onComplete={() => handleCompleteStory(story.id)}
         />
@@ -518,6 +569,12 @@ export function App() {
   const nextLetter = LETTERS[nextLetterIdx];
   const practicedLettersCount = Object.values(kidProgress.practicedLetters ?? {}).filter((c) => c > 0).length;
   const storiesDoneCount = Object.keys(kidProgress.completedStories ?? {}).length;
+  const availableGems = getAvailableGems(kidProgress);
+  const equippedShop = getEquippedShop(kidProgress);
+  const equippedFlower = getShopItem(equippedShop.flower, "flower");
+  const streakStatus = getStreakStatus(kidProgress);
+  const dailyMission = getDailyMission();
+  const missionDoneToday = isMissionCompletedToday(kidProgress);
 
   return (
     <div className="min-h-dvh bg-[#f9fafb] pb-28">
@@ -532,7 +589,8 @@ export function App() {
             className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#e5e7eb] border-b-4 bg-white px-3 py-1.5 text-sm font-bold text-ink active:translate-y-0.5 active:border-b-2 touch-manipulation"
           >
             <span>{activeChild.avatar}</span>
-            <span className="max-w-[110px] truncate">{activeChild.name}</span>
+            <span className="max-w-[96px] truncate">{activeChild.name}</span>
+            <span title={`Garden flower: ${equippedFlower.name}`} aria-label={equippedFlower.name}>{equippedFlower.emoji}</span>
             {state.account && <Cloud className="h-3.5 w-3.5 text-[#58cc02]" />}
             <Users className="h-3.5 w-3.5 text-soft" />
           </button>
@@ -540,19 +598,22 @@ export function App() {
           <div className="flex items-center gap-2">
             <span
               className="inline-flex items-center gap-1 rounded-xl bg-[#fff4e5] px-2.5 py-1 text-xs font-bold text-[#ff9600]"
-              title="Daily streak"
+              title={streakStatus.label}
+              data-testid="topbar-streak"
             >
               <Flame className="h-4 w-4 fill-current" />
               {kidProgress.streakDays}
             </span>
-            <span
-              className="inline-flex items-center gap-1 rounded-xl bg-[#eef9ff] px-2.5 py-1 text-xs font-bold text-[#1488c4]"
-              title="XP gems"
+            <button
+              type="button"
+              onClick={() => setShowGemShop(true)}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#bae6fd] bg-[#eef9ff] px-2.5 py-1 text-xs font-extrabold text-[#1488c4] active:scale-95 touch-manipulation"
+              title="Open Morli Gem Shop"
               data-testid="topbar-xp"
             >
               <Gem className="h-4 w-4 fill-current text-[#1cb0f6]" />
-              {kidProgress.xp}
-            </span>
+              {availableGems}
+            </button>
             <button
               type="button"
               data-testid="open-parents-btn"
@@ -570,7 +631,124 @@ export function App() {
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-4">
         {/* LEARN TAB: WINDING DUOLINGO PATH WITH STORIES & UNIT GAMES */}
         {tab === "learn" && (
-          <div className="flex flex-col gap-8 pb-6" data-testid="duolingo-path">
+          <div className="flex flex-col gap-5 pb-6" data-testid="duolingo-path">
+            {/* Forgiving Streak Reassurance Pill (#18) + Gem Shop Shortcut (#15) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#ffe2c2] bg-[#fffaf2] px-3.5 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#9a4d00]" data-testid="forgiving-streak-badge">
+                <span>🛡️</span>
+                <span>{streakStatus.label}</span>
+              </div>
+              <button
+                type="button"
+                data-testid="learn-open-shop-btn"
+                onClick={() => setShowGemShop(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#eef9ff] px-3 py-1 text-xs font-extrabold text-[#1488c4] touch-manipulation"
+              >
+                <Gem className="h-3.5 w-3.5 fill-current text-[#1cb0f6]" />
+                Gem Shop
+              </button>
+            </div>
+
+            {/* Today's Family Mission Card (#16) */}
+            <div
+              data-testid="daily-family-mission"
+              className="rounded-3xl border-2 border-[#b8f28b] bg-gradient-to-br from-[#f6ffed] to-white p-4 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#e8f8dc] text-2xl">
+                    {dailyMission.mission.emoji}
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#46a302]">
+                      Today&apos;s Family Mission
+                    </div>
+                    <div className="text-sm font-extrabold text-ink">{dailyMission.mission.title}</div>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#eef9ff] px-2.5 py-1 text-xs font-extrabold text-[#1488c4]">
+                  +{dailyMission.mission.rewardGems} 💎
+                </span>
+              </div>
+
+              <p className="mt-2.5 text-xs font-medium leading-relaxed text-ink">
+                {dailyMission.mission.prompt}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => void say(dailyMission.mission.gu)}
+                  className="inline-flex items-center gap-2 rounded-xl border-2 border-[#bae6fd] bg-[#eef9ff] px-3 py-1.5 text-xs font-extrabold text-[#1488c4] active:scale-95 touch-manipulation"
+                >
+                  <span className="gu text-base">{dailyMission.mission.gu}</span>
+                  <span className="font-semibold text-soft">({dailyMission.mission.latin})</span>
+                </button>
+
+                {missionDoneToday ? (
+                  <span
+                    data-testid="mission-done-badge"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#e8f8dc] px-3 py-1.5 text-xs font-extrabold text-[#46a302]"
+                  >
+                    <Check className="h-4 w-4" />
+                    Mission Complete!
+                  </span>
+                ) : !missionConfirmOpen ? (
+                  <button
+                    type="button"
+                    data-testid="mission-confirm-open-btn"
+                    onClick={() => setMissionConfirmOpen(true)}
+                    className="rounded-xl border-2 border-[#46a302] border-b-4 bg-[#58cc02] px-3.5 py-1.5 text-xs font-extrabold text-white active:translate-y-0.5 active:border-b-2 touch-manipulation"
+                  >
+                    Grown-Up Confirm (+{dailyMission.mission.rewardGems} Gems)
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="mission-confirm-yes-btn"
+                      onClick={() => handleConfirmDailyMission(dailyMission.mission.id, dailyMission.mission.rewardGems)}
+                      className="rounded-xl bg-[#58cc02] px-3 py-1.5 text-xs font-extrabold text-white touch-manipulation"
+                    >
+                      Yes, We Did It!
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMissionConfirmOpen(false)}
+                      className="rounded-xl border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs font-bold text-soft touch-manipulation"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Featured Upcoming Festival Banner (#17 — Uttarayan Jan 14) */}
+            <button
+              type="button"
+              data-testid="learn-festival-banner"
+              onClick={() => setActiveFestivalId("uttarayan")}
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#7dd3fc] border-b-4 bg-gradient-to-r from-[#e0f2fe] via-[#f0f9ff] to-[#fffbeb] px-4 py-3 text-left transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl shadow-sm">
+                  🪁
+                </span>
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0284c7]">
+                    Featured Festival · January 14
+                  </div>
+                  <div className="text-sm font-extrabold text-ink">
+                    Uttarayan (<span className="gu">ઉત્તરાયણ</span>) Kite Event
+                  </div>
+                  <div className="text-xs font-medium text-soft">
+                    Learn kite words &amp; play for +20 Gems!
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[#0284c7]" />
+            </button>
             {dueCount > 0 && (
               <button
                 type="button"
@@ -976,6 +1154,8 @@ export function App() {
             poolId={arcadePoolId}
             onSelectPool={setArcadePoolId}
             onStartGame={(id) => setActiveArcadeGameId(id)}
+            onStartFestival={(id) => setActiveFestivalId(id)}
+            onOpenShop={() => setShowGemShop(true)}
           />
         )}
 
@@ -1088,7 +1268,7 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-ink">Morli v6.0 · Parent Guide</h2>
+              <h2 className="text-lg font-extrabold text-ink">Morli v6.1 · Parent Guide</h2>
               <button
                 type="button"
                 onClick={() => setShowParents(false)}
@@ -1302,6 +1482,15 @@ export function App() {
       )}
 
       {showPrivacyModal && <PrivacyNoticeModal onClose={() => setShowPrivacyModal(false)} />}
+
+      {showGemShop && (
+        <GemShopModal
+          progress={kidProgress}
+          onBuy={handleBuyShopItem}
+          onEquip={handleEquipShopItem}
+          onClose={() => setShowGemShop(false)}
+        />
+      )}
 
       {/* Duolingo Mobile Bottom Navigation Bar (Learn, Stories, Letters, Review) */}
       <nav

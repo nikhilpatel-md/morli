@@ -50,7 +50,7 @@ export function PrivacyNoticeModal({ onClose }: { onClose: () => void }) {
             <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-[#2f6f02]">
               <li>Zero ads, zero ad trackers, and zero data brokers.</li>
               <li>We never sell, rent, or share your family&apos;s data with advertisers or third parties.</li>
-              <li>No photos, location, microphone uploads, or social feeds.</li>
+              <li>No photos, location, or social feeds. Voice practice recordings (&ldquo;Say It!&rdquo;) stay 100% on your device in temporary memory, are never saved to storage or uploaded, and vanish as soon as you leave the card.</li>
             </ul>
           </div>
 

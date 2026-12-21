@@ -1,15 +1,25 @@
 type HatId = "marigold" | "kite" | "diya" | string;
 import { cn } from "@/lib/cn";
 
+const FEATHER_PALETTES: Record<string, [string, string, string, string, string]> = {
+  "feather-royal": ["#147aaf", "#0f8f86", "#147aaf", "#2f8f55", "#ef8b1f"],
+  "feather-sunrise": ["#f59e0b", "#fbbf24", "#ea580c", "#f59e0b", "#fde047"],
+  "feather-lotus": ["#ec4899", "#f472b6", "#db2777", "#a855f7", "#fbcfe8"],
+  "feather-festive": ["#7c3aed", "#9333ea", "#6d28d9", "#f59e0b", "#fbbf24"],
+};
+
 export function Mascot({
   mood = "idle",
   hat = null,
+  featherStyle = "feather-royal",
   className,
 }: {
   mood?: "idle" | "cheer" | "think" | "celebrate";
   hat?: HatId | null;
+  featherStyle?: string;
   className?: string;
 }) {
+  const fp = FEATHER_PALETTES[featherStyle] ?? FEATHER_PALETTES["feather-royal"];
   const spread = mood === "celebrate" ? 1.08 : 1;
   const happy = mood === "cheer" || mood === "celebrate";
   const look = mood === "think" ? -3 : 0;

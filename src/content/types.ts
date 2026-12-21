@@ -170,6 +170,13 @@ export type StoryCheck =
       explanation: string;
     };
 
+export type StorySceneAction = {
+  label: string;
+  doneLabel: string;
+  emoji: string;
+  revealNote: string;
+};
+
 export type StoryLine = {
   id: string;
   speaker: string;
@@ -178,6 +185,8 @@ export type StoryLine = {
   gu: string;
   latin: string;
   en: string;
+  /** Interactive tap/choice beat for this scene (Wave 2 #13). */
+  sceneAction?: StorySceneAction;
   checkAfter?: StoryCheck;
 };
 
@@ -254,4 +263,24 @@ export type KidProgress = {
   completedUnitGames: Record<number, number>;
   /** Arcade games best score, best stars, and play count per game */
   arcadeStats?: Record<string, ArcadeGameStats>;
+  /** Local week key (Monday YYYY-MM-DD) when the 1 free weekly rest day was used (#18) */
+  restDayUsedWeek?: string | null;
+  /** Local YYYY-MM-DD when a free rest day automatically saved the streak (#18) */
+  restDaySavedAt?: string | null;
+  /** Bonus gems earned from Daily Family Missions & Festival Events (#15/#16/#17) */
+  bonusGems?: number;
+  /** Total gems spent in the Morli Gem Shop (#15) */
+  gemsSpent?: number;
+  /** Unlocked Morli Gem Shop item IDs (#15) */
+  unlockedShopIds?: string[];
+  /** Equipped Morli Gem Shop items (#15) */
+  equippedShop?: {
+    feather: string;
+    flower: string;
+    kite: string;
+  };
+  /** Completed Daily Family Missions mapped by local YYYY-MM-DD -> missionId (#16) */
+  completedMissionDays?: Record<string, string>;
+  /** Completed Festival Events mapped by festivalId -> play count (#17) */
+  completedFestivals?: Record<string, number>;
 };

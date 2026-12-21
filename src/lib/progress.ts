@@ -1,4 +1,6 @@
 import { ALL_LESSONS, ITEM_BY_ID, LETTERS, LEVELS } from "@/content/morli";
+import { DEFAULT_EQUIPPED_SHOP, SHOP_ITEM_BY_ID } from "@/content/shop";
+import { localDateKey } from "@/content/missions";
 import {
   isYoungTrack,
   type AccountSession,
@@ -71,6 +73,18 @@ export function emptyKidProgress(): KidProgress {
     completedStories: {},
     completedUnitGames: {},
     arcadeStats: {},
+    restDayUsedWeek: null,
+    restDaySavedAt: null,
+    bonusGems: 0,
+    gemsSpent: 0,
+    unlockedShopIds: [
+      DEFAULT_EQUIPPED_SHOP.feather,
+      DEFAULT_EQUIPPED_SHOP.flower,
+      DEFAULT_EQUIPPED_SHOP.kite,
+    ],
+    equippedShop: { ...DEFAULT_EQUIPPED_SHOP },
+    completedMissionDays: {},
+    completedFestivals: {},
   };
 }
 
@@ -139,6 +153,44 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
     arcadeStats:
       raw.arcadeStats && typeof raw.arcadeStats === "object"
         ? raw.arcadeStats
+        : {},
+    restDayUsedWeek: typeof raw.restDayUsedWeek === "string" ? raw.restDayUsedWeek : null,
+    restDaySavedAt: typeof raw.restDaySavedAt === "string" ? raw.restDaySavedAt : null,
+    bonusGems: typeof raw.bonusGems === "number" && Number.isFinite(raw.bonusGems) ? Math.max(0, raw.bonusGems) : 0,
+    gemsSpent: typeof raw.gemsSpent === "number" && Number.isFinite(raw.gemsSpent) ? Math.max(0, raw.gemsSpent) : 0,
+    unlockedShopIds: Array.isArray(raw.unlockedShopIds)
+      ? Array.from(new Set([
+          DEFAULT_EQUIPPED_SHOP.feather,
+          DEFAULT_EQUIPPED_SHOP.flower,
+          DEFAULT_EQUIPPED_SHOP.kite,
+          ...raw.unlockedShopIds.filter((id): id is string => typeof id === "string" && Boolean(SHOP_ITEM_BY_ID[id])),
+        ]))
+      : [
+          DEFAULT_EQUIPPED_SHOP.feather,
+          DEFAULT_EQUIPPED_SHOP.flower,
+          DEFAULT_EQUIPPED_SHOP.kite,
+        ],
+    equippedShop: {
+      feather:
+        raw.equippedShop?.feather && SHOP_ITEM_BY_ID[raw.equippedShop.feather]?.category === "feather"
+          ? raw.equippedShop.feather
+          : DEFAULT_EQUIPPED_SHOP.feather,
+      flower:
+        raw.equippedShop?.flower && SHOP_ITEM_BY_ID[raw.equippedShop.flower]?.category === "flower"
+          ? raw.equippedShop.flower
+          : DEFAULT_EQUIPPED_SHOP.flower,
+      kite:
+        raw.equippedShop?.kite && SHOP_ITEM_BY_ID[raw.equippedShop.kite]?.category === "kite"
+          ? raw.equippedShop.kite
+          : DEFAULT_EQUIPPED_SHOP.kite,
+    },
+    completedMissionDays:
+      raw.completedMissionDays && typeof raw.completedMissionDays === "object"
+        ? raw.completedMissionDays
+        : {},
+    completedFestivals:
+      raw.completedFestivals && typeof raw.completedFestivals === "object"
+        ? raw.completedFestivals
         : {},
   };
 }
@@ -294,6 +346,35 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
       };
     }
   }
+  const unlockedShopIds = Array.from(
+    new Set([
+      DEFAULT_EQUIPPED_SHOP.feather,
+      DEFAULT_EQUIPPED_SHOP.flower,
+      DEFAULT_EQUIPPED_SHOP.kite,
+      ...(a.unlockedShopIds ?? []),
+      ...(b.unlockedShopIds ?? []),
+    ])
+  );
+  const completedMissionDays: Record<string, string> = {
+    ...(a.completedMissionDays ?? {}),
+    ...(b.completedMissionDays ?? {}),
+  };
+  const completedFestivals: Record<string, number> = { ...(a.completedFestivals ?? {}) };
+  for (const [k, v] of Object.entries(b.completedFestivals ?? {})) {
+    completedFestivals[k] = Math.max(completedFestivals[k] ?? 0, v);
+  }
+  const restDayUsedWeek =
+    a.restDayUsedWeek && b.restDayUsedWeek
+      ? a.restDayUsedWeek >= b.restDayUsedWeek
+        ? a.restDayUsedWeek
+        : b.restDayUsedWeek
+      : a.restDayUsedWeek ?? b.restDayUsedWeek ?? null;
+  const restDaySavedAt =
+    a.restDaySavedAt && b.restDaySavedAt
+      ? a.restDaySavedAt >= b.restDaySavedAt
+        ? a.restDaySavedAt
+        : b.restDaySavedAt
+      : a.restDaySavedAt ?? b.restDaySavedAt ?? null;
   return {
     completedLessons,
     masteredLevels,
@@ -306,6 +387,14 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     completedStories,
     completedUnitGames,
     arcadeStats,
+    restDayUsedWeek,
+    restDaySavedAt,
+    bonusGems: Math.max(a.bonusGems ?? 0, b.bonusGems ?? 0),
+    gemsSpent: Math.max(a.gemsSpent ?? 0, b.gemsSpent ?? 0),
+    unlockedShopIds,
+    equippedShop: b.equippedShop ?? a.equippedShop ?? { ...DEFAULT_EQUIPPED_SHOP },
+    completedMissionDays,
+    completedFestivals,
   };
 }
 
@@ -410,16 +499,84 @@ function dayKey(now: number): string {
   return `${y}-${m}-${day}`;
 }
 
-export function bumpStreak(progress: KidProgress, now = Date.now()): { streakDays: number; lastActiveDay: string } {
+/** Returns local Monday YYYY-MM-DD key representing the current week for weekly free rest days (#18). */
+export function weekKey(now = Date.now()): string {
+  const d = new Date(now);
+  const dayOfWeek = d.getDay(); // 0=Sun, 1=Mon, ... 6=Sat
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMonday);
+  return dayKey(monday.getTime());
+}
+
+export type StreakUpdate = {
+  streakDays: number;
+  lastActiveDay: string;
+  restDayUsedWeek: string | null;
+  restDaySavedAt: string | null;
+  usedRestDay: boolean;
+};
+
+/** Forgiving streak updater (#18): allows 1 automatic free rest day per week if a child misses 1 day. */
+export function bumpStreak(progress: KidProgress, now = Date.now()): StreakUpdate {
   const today = dayKey(now);
+  const currentWeek = weekKey(now);
+  const prevUsedWeek = progress.restDayUsedWeek ?? null;
+  const prevSavedAt = progress.restDaySavedAt ?? null;
+
   if (progress.lastActiveDay === today) {
-    return { streakDays: Math.max(1, progress.streakDays), lastActiveDay: today };
+    return {
+      streakDays: Math.max(1, progress.streakDays),
+      lastActiveDay: today,
+      restDayUsedWeek: prevUsedWeek,
+      restDaySavedAt: prevSavedAt,
+      usedRestDay: false,
+    };
   }
   const yesterday = dayKey(now - DAY_MS);
   if (progress.lastActiveDay === yesterday) {
-    return { streakDays: Math.max(1, progress.streakDays) + 1, lastActiveDay: today };
+    return {
+      streakDays: Math.max(1, progress.streakDays) + 1,
+      lastActiveDay: today,
+      restDayUsedWeek: prevUsedWeek,
+      restDaySavedAt: prevSavedAt,
+      usedRestDay: false,
+    };
   }
-  return { streakDays: 1, lastActiveDay: today };
+  const twoDaysAgo = dayKey(now - 2 * DAY_MS);
+  if (progress.lastActiveDay === twoDaysAgo && progress.streakDays > 0 && prevUsedWeek !== currentWeek) {
+    return {
+      streakDays: Math.max(1, progress.streakDays) + 1,
+      lastActiveDay: today,
+      restDayUsedWeek: currentWeek,
+      restDaySavedAt: today,
+      usedRestDay: true,
+    };
+  }
+  return {
+    streakDays: 1,
+    lastActiveDay: today,
+    restDayUsedWeek: prevUsedWeek,
+    restDaySavedAt: prevSavedAt,
+    usedRestDay: false,
+  };
+}
+
+/** Returns user-friendly forgiving-streak status for badges & tooltips (#18). */
+export function getStreakStatus(
+  progress: KidProgress,
+  now = Date.now()
+): { hasFreeRestDay: boolean; savedToday: boolean; label: string } {
+  const today = dayKey(now);
+  const currentWeek = weekKey(now);
+  const hasFreeRestDay = (progress.restDayUsedWeek ?? null) !== currentWeek;
+  const savedToday = progress.restDaySavedAt === today;
+  if (savedToday) {
+    return { hasFreeRestDay, savedToday, label: "Rest day saved your streak!" };
+  }
+  if (hasFreeRestDay) {
+    return { hasFreeRestDay, savedToday, label: "1 free rest day left this week" };
+  }
+  return { hasFreeRestDay, savedToday, label: "Free rest day used this week" };
 }
 
 /** Advances an item through the 1-day -> 3-day -> 7-day spaced repetition schedule. */
@@ -486,6 +643,8 @@ export function completeLesson(
     xp: progress.xp + (lesson.isCheck ? 30 : 20),
     streakDays: streak.streakDays,
     lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
     spaced,
   };
 }
@@ -503,6 +662,8 @@ export function recordLetterPractice(
     xp: progress.xp + 5,
     streakDays: streak.streakDays,
     lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
     practicedLetters: {
       ...progress.practicedLetters,
       [letterGu]: prev + 1,
@@ -523,6 +684,8 @@ export function completeStory(
     xp: progress.xp + 25,
     streakDays: streak.streakDays,
     lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
     completedStories: {
       ...(progress.completedStories ?? {}),
       [storyId]: ((progress.completedStories ?? {})[storyId] ?? 0) + 1,
@@ -548,6 +711,8 @@ export function recordArcadeGame(
     xp: progress.xp + xpGain,
     streakDays: streak.streakDays,
     lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
     arcadeStats: {
       ...(progress.arcadeStats ?? {}),
       [gameId]: {
@@ -572,6 +737,8 @@ export function completeUnitGame(
     xp: progress.xp + 30,
     streakDays: streak.streakDays,
     lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
     completedUnitGames: {
       ...(progress.completedUnitGames ?? {}),
       [levelId]: ((progress.completedUnitGames ?? {})[levelId] ?? 0) + 1,
@@ -646,4 +813,123 @@ export function levelCompletion(progress: KidProgress, levelId: number): { done:
 
 export function nextRecommendedLesson(progress: KidProgress): Lesson {
   return ALL_LESSONS.find((l) => (progress.completedLessons[l.id] ?? 0) === 0) ?? ALL_LESSONS[0];
+}
+
+
+/** Returns spendable gems = total XP + bonusGems - gemsSpent (#15). */
+export function getAvailableGems(progress: KidProgress): number {
+  return Math.max(0, (progress.xp ?? 0) + (progress.bonusGems ?? 0) - (progress.gemsSpent ?? 0));
+}
+
+export function getUnlockedShopIds(progress: KidProgress): string[] {
+  return Array.from(
+    new Set([
+      DEFAULT_EQUIPPED_SHOP.feather,
+      DEFAULT_EQUIPPED_SHOP.flower,
+      DEFAULT_EQUIPPED_SHOP.kite,
+      ...(progress.unlockedShopIds ?? []),
+    ])
+  );
+}
+
+export function getEquippedShop(progress: KidProgress): {
+  feather: string;
+  flower: string;
+  kite: string;
+} {
+  return {
+    feather: progress.equippedShop?.feather ?? DEFAULT_EQUIPPED_SHOP.feather,
+    flower: progress.equippedShop?.flower ?? DEFAULT_EQUIPPED_SHOP.flower,
+    kite: progress.equippedShop?.kite ?? DEFAULT_EQUIPPED_SHOP.kite,
+  };
+}
+
+/** Purchases and equips a Morli Gem Shop item if affordable and not already owned (#15). */
+export function buyShopItem(progress: KidProgress, itemId: string): KidProgress {
+  const item = SHOP_ITEM_BY_ID[itemId];
+  if (!item) return progress;
+  const unlocked = getUnlockedShopIds(progress);
+  if (unlocked.includes(itemId)) {
+    return equipShopItem(progress, itemId);
+  }
+  if (getAvailableGems(progress) < item.cost) return progress;
+  const equipped = getEquippedShop(progress);
+  return {
+    ...progress,
+    gemsSpent: (progress.gemsSpent ?? 0) + item.cost,
+    unlockedShopIds: [...unlocked, itemId],
+    equippedShop: {
+      ...equipped,
+      [item.category]: item.id,
+    },
+  };
+}
+
+/** Equips an already-unlocked Morli Gem Shop item (#15). */
+export function equipShopItem(progress: KidProgress, itemId: string): KidProgress {
+  const item = SHOP_ITEM_BY_ID[itemId];
+  if (!item) return progress;
+  const unlocked = getUnlockedShopIds(progress);
+  if (!unlocked.includes(itemId)) return progress;
+  const equipped = getEquippedShop(progress);
+  return {
+    ...progress,
+    equippedShop: {
+      ...equipped,
+      [item.category]: item.id,
+    },
+  };
+}
+
+/** Checks if today's Daily Family Mission has already been confirmed (#16). */
+export function isMissionCompletedToday(progress: KidProgress, now = Date.now()): boolean {
+  const today = localDateKey(now);
+  return Boolean(progress.completedMissionDays?.[today]);
+}
+
+/** Marks today's Daily Family Mission complete (once per day) and awards bonus gems (#16). */
+export function completeDailyMission(
+  progress: KidProgress,
+  missionId: string,
+  rewardGems = 15,
+  now = Date.now()
+): KidProgress {
+  const today = localDateKey(now);
+  if (progress.completedMissionDays?.[today]) return progress;
+  const streak = bumpStreak(progress, now);
+  return {
+    ...progress,
+    bonusGems: (progress.bonusGems ?? 0) + rewardGems,
+    streakDays: streak.streakDays,
+    lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
+    completedMissionDays: {
+      ...(progress.completedMissionDays ?? {}),
+      [today]: missionId,
+    },
+  };
+}
+
+/** Marks a Festival Event complete, awards bonus gems, and bumps streak (#17). */
+export function completeFestival(
+  progress: KidProgress,
+  festivalId: string,
+  rewardGems = 20,
+  now = Date.now()
+): KidProgress {
+  const streak = bumpStreak(progress, now);
+  return {
+    ...progress,
+    stars: progress.stars + 3,
+    bonusGems: (progress.bonusGems ?? 0) + rewardGems,
+    streakDays: streak.streakDays,
+    lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
+    completedFestivals: {
+      ...(progress.completedFestivals ?? {}),
+      [festivalId]: ((progress.completedFestivals ?? {})[festivalId] ?? 0) + 1,
+    },
+  };
 }

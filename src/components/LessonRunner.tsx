@@ -27,6 +27,7 @@ import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { ProgressiveTrace } from "./ProgressiveTrace";
 import { AudioPair, LatinText, useAutoSpeak } from "./Speak";
+import { SpeakCompare } from "./SpeakCompare";
 import { Button } from "./ui/button";
 import { WordArt } from "./WordArt";
 
@@ -366,6 +367,13 @@ export function LessonRunner({
             )}
 
             <AudioPair text={itemSpoken(current.item)} />
+
+            <SpeakCompare
+              compact
+              targetGu={itemSpoken(current.item)}
+              targetLatin={current.item.latin}
+              className="w-full text-left"
+            />
 
             <div className="space-y-1">
               <LatinText

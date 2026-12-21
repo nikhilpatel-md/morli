@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
+import { SpeakCompare } from "./SpeakCompare";
 import { PraiseBadge } from "./PraiseBadge";
 import { Button } from "./ui/button";
 import { WordArt } from "./WordArt";
@@ -27,11 +28,13 @@ function shuffleDeterministic<T>(items: T[], seed: number): T[] {
 export function StoryRunner({
   story,
   kidId,
+  featherStyle,
   onExit,
   onComplete,
 }: {
   story: Story;
   kidId: KidId;
+  featherStyle?: string;
   onExit: () => void;
   onComplete: () => void;
 }) {
@@ -39,6 +42,7 @@ export function StoryRunner({
   const [revealedCount, setRevealedCount] = useState(1);
   const [activeToken, setActiveToken] = useState<{ lineId: string; idx: number; token: StoryWordToken } | null>(null);
   const [solvedChecks, setSolvedChecks] = useState<Record<string, boolean>>({});
+  const [doneActions, setDoneActions] = useState<Record<string, boolean>>({});
   const [wrongPick, setWrongPick] = useState<string | null>(null);
   const [praise, setPraise] = useState<Praise | null>(null);
   const [showTranslations, setShowTranslations] = useState(isYoungTrack(kidId));
@@ -145,7 +149,7 @@ export function StoryRunner({
   if (phase === "done") {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5 py-6 text-center" data-testid="story-complete">
-        <Mascot mood="cheer" className="h-32 w-36" />
+        <Mascot mood="cheer" featherStyle={featherStyle} className="h-32 w-36" />
         <div className="rounded-full bg-[#f3e8ff] px-4 py-1 text-xs font-bold uppercase tracking-wider text-[#9b51e0]">
           📖 {story.badge} Complete!
         </div>
@@ -312,6 +316,47 @@ export function StoryRunner({
                     <div className="border-t border-[#f3f4f6] pt-2 text-xs font-medium text-soft">
                       {lineObj.en}
                     </div>
+                  )}
+
+                  {/* Interactive Scene Beat (#13) */}
+                  {lineObj.sceneAction && (
+                    <div className="pt-1">
+                      {!doneActions[lineObj.id] ? (
+                        <button
+                          type="button"
+                          data-testid={`scene-action-${lineObj.id}`}
+                          onClick={() => {
+                            setDoneActions((prev) => ({ ...prev, [lineObj.id]: true }));
+                            setPraise(celebrateCorrect({ speakPraise: false }));
+                          }}
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#ffc800] border-b-4 bg-[#fff8eb] px-4 py-2.5 text-xs font-extrabold text-[#b45309] transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+                        >
+                          <span className="text-base">{lineObj.sceneAction.emoji}</span>
+                          <span>{lineObj.sceneAction.label}</span>
+                        </button>
+                      ) : (
+                        <div
+                          data-testid={`scene-action-done-${lineObj.id}`}
+                          className="story-in flex items-center gap-2.5 rounded-2xl border-2 border-[#a5ed6e] bg-[#f6ffed] px-3.5 py-2.5 text-xs"
+                        >
+                          <span className="text-lg">{lineObj.sceneAction.emoji}</span>
+                          <div>
+                            <div className="font-extrabold text-[#46a302]">✓ {lineObj.sceneAction.doneLabel}</div>
+                            <div className="font-medium text-ink">{lineObj.sceneAction.revealNote}</div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* On-Device Speak & Compare on latest scene (#14) */}
+                  {lineObj.id === currentLine?.id && (
+                    <SpeakCompare
+                      compact
+                      targetGu={isActiveLine && activeToken ? activeToken.token.gu : lineObj.gu}
+                      targetLatin={isActiveLine && activeToken ? activeToken.token.latin : lineObj.latin}
+                      className="mt-1"
+                    />
                   )}
                 </div>
 

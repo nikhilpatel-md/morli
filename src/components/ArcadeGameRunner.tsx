@@ -14,6 +14,8 @@ import {
   getArcadePool,
   type ArcadePoolId,
 } from "@/lib/arcade";
+import { getShopItem } from "@/content/shop";
+import { getEquippedShop } from "@/lib/progress";
 import { playVictoryFanfare } from "@/lib/sfx";
 import { BalloonPopGame } from "./games/BalloonPopGame";
 import { KiteCatchGame } from "./games/KiteCatchGame";
@@ -45,6 +47,8 @@ export function ArcadeGameRunner({
   onComplete: (score: number, stars: number) => void;
 }) {
   const young = isYoungTrack(kidId);
+  const equippedShop = getEquippedShop(progress);
+  const equippedFlower = getShopItem(equippedShop.flower, "flower");
   const meta = ARCADE_GAMES.find((g) => g.id === gameId) ?? ARCADE_GAMES[0];
   const prevBest = progress.arcadeStats?.[gameId]?.bestScore ?? 0;
 
@@ -261,6 +265,7 @@ export function ArcadeGameRunner({
           key={playNonce}
           rounds={kiteRounds}
           young={young}
+          kiteDesign={equippedShop.kite}
           onProgress={(step, sc, cb) => {
             setStepDone(step);
             setScore(sc);

@@ -50,12 +50,23 @@ function spawnBubbles(round: ChoiceRound): GardenBubble[] {
   }));
 }
 
+const GARDEN_FEATHER_COLORS: Record<string, string[]> = {
+  "feather-royal": ["#06b6d4", "#10b981", "#3b82f6", "#8b5cf6", "#10b981", "#06b6d4"],
+  "feather-sunrise": ["#f59e0b", "#fbbf24", "#ea580c", "#f59e0b", "#fbbf24", "#ea580c"],
+  "feather-lotus": ["#ec4899", "#f472b6", "#a855f7", "#ec4899", "#f472b6", "#a855f7"],
+  "feather-festive": ["#7c3aed", "#f59e0b", "#9333ea", "#fbbf24", "#7c3aed", "#f59e0b"],
+};
+
 export function PeacockGardenGame({
   rounds,
+  flowerEmoji = "🌼",
+  featherStyle = "feather-royal",
   onProgress,
   onFinish,
 }: {
   rounds: ChoiceRound[];
+  flowerEmoji?: string;
+  featherStyle?: string;
   onProgress: (roundIdx: number, score: number, combo: number) => void;
   onFinish: (score: number, mistakes: number) => void;
 }) {
@@ -168,6 +179,14 @@ export function PeacockGardenGame({
             "linear-gradient(180deg, #7dd3fc 0%, #bae6fd 38%, #dcfce7 66%, #86efac 100%)",
         }}
       >
+        {/* Equipped Garden Flowers blooming in the meadow (#15) */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-2 z-10 flex items-end justify-between text-2xl opacity-95">
+          <span>{flowerEmoji}</span>
+          <span className="translate-y-1 text-xl">{flowerEmoji}</span>
+          <span className="translate-y-1 text-xl">{flowerEmoji}</span>
+          <span>{flowerEmoji}</span>
+        </div>
+
         {/* Warm Sun */}
         <div className="pointer-events-none absolute top-3 right-4 h-12 w-12 rounded-full bg-[#fde047] shadow-[0_0_24px_8px_rgba(253,224,71,0.6)]" />
 
@@ -252,7 +271,7 @@ export function PeacockGardenGame({
               }}
             >
               {[-52, -32, -12, 12, 32, 52].map((deg, idx) => {
-                const colors = ["#06b6d4", "#10b981", "#3b82f6", "#8b5cf6", "#10b981", "#06b6d4"];
+                const colors = GARDEN_FEATHER_COLORS[featherStyle] ?? GARDEN_FEATHER_COLORS["feather-royal"];
                 return (
                   <g key={deg} transform={`rotate(${deg} 90 104)`}>
                     <ellipse cx="90" cy="48" rx="13" ry="38" fill={colors[idx]} opacity="0.92" />

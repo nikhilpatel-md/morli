@@ -1,6 +1,9 @@
 import { LEVEL_0, LEVEL_1, LETTER_CARRIER } from "./levels-0-1";
 import { LEVEL_2, LEVEL_3 } from "./levels-2-3";
 import { LEVEL_4, LEVEL_5 } from "./levels-4-5";
+import { FESTIVAL_EVENTS } from "./festivals";
+import { DAILY_MISSIONS } from "./missions";
+import { SHOP_ITEMS } from "./shop";
 import { STORIES, STORY_BY_ID, STORY_BY_LEVEL, UNIT_GAMES, UNIT_GAME_BY_LEVEL } from "./stories";
 import type { GreetingId, GreetingOption, Lesson, LetterInfo, Level, TeachItem } from "./types";
 
@@ -174,6 +177,15 @@ export function allSpoken(): string[] {
       add(pair.gu);
     }
   }
+  for (const fest of FESTIVAL_EVENTS) {
+    add(fest.gu);
+    for (const w of fest.words) {
+      add(w.gu);
+    }
+  }
+  for (const mission of DAILY_MISSIONS) {
+    add(mission.gu);
+  }
   return [...seen];
 }
 
@@ -228,6 +240,18 @@ export function allShown(): string[] {
   }
   for (const game of UNIT_GAMES) {
     list.push(game.title, game.subtitle);
+  }
+  for (const fest of FESTIVAL_EVENTS) {
+    list.push(fest.name, fest.gu, fest.tagline, fest.gameTitle, fest.gamePrompt);
+    for (const w of fest.words) {
+      list.push(w.gu, w.latin, w.en);
+    }
+  }
+  for (const mission of DAILY_MISSIONS) {
+    list.push(mission.title, mission.prompt, mission.gu, mission.latin);
+  }
+  for (const item of SHOP_ITEMS) {
+    list.push(item.name, item.gu, item.description);
   }
   return list;
 }

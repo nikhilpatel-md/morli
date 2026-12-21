@@ -1,6 +1,7 @@
 "use client";
 
-import { Play, Sparkles, Star, Trophy } from "lucide-react";
+import { Gem, Play, Sparkles, Star, Trophy } from "lucide-react";
+import { FESTIVAL_EVENTS, type FestivalId } from "@/content/festivals";
 import { LEVELS } from "@/content/morli";
 import type { ArcadeGameId, KidProgress } from "@/content/types";
 import { ARCADE_GAMES, getArcadePool, type ArcadePoolId } from "@/lib/arcade";
@@ -18,6 +19,8 @@ export function GamesHub({
   poolId,
   onSelectPool,
   onStartGame,
+  onStartFestival,
+  onOpenShop,
 }: {
   childName: string;
   childAvatar: string;
@@ -25,6 +28,8 @@ export function GamesHub({
   poolId: ArcadePoolId;
   onSelectPool: (id: ArcadePoolId) => void;
   onStartGame: (gameId: ArcadeGameId) => void;
+  onStartFestival: (id: FestivalId) => void;
+  onOpenShop: () => void;
 }) {
   const stats = progress.arcadeStats ?? {};
   const totalStars = Object.values(stats).reduce((sum, s) => sum + (s?.bestStars ?? 0), 0);
@@ -53,6 +58,93 @@ export function GamesHub({
           <span className="text-[10px] font-bold uppercase tracking-wider text-white/90">Stars</span>
         </div>
       </div>
+
+      {/* Quick Gem Shop Button (#15) */}
+      <button
+        type="button"
+        data-testid="games-open-shop-btn"
+        onClick={onOpenShop}
+        className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#bae6fd] border-b-4 bg-[#eef9ff] px-4 py-3 text-left transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1cb0f6] text-white">
+            <Gem className="h-5 w-5 fill-current" />
+          </span>
+          <div>
+            <div className="text-sm font-extrabold text-ink">Morli Gem Shop</div>
+            <div className="text-xs font-medium text-soft">
+              Unlock Peacock Feathers, Garden Flowers &amp; Kite Designs!
+            </div>
+          </div>
+        </div>
+        <span className="rounded-xl bg-white px-3 py-1.5 text-xs font-extrabold text-[#1488c4] shadow-sm">
+          Open
+        </span>
+      </button>
+
+      {/* Festival Events Hub (#17 — Uttarayan featured first!) */}
+      <section className="flex flex-col gap-2.5" data-testid="festivals-hub">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-soft">
+            🎉 Gujarati Festival Events
+          </span>
+          <span className="rounded-full bg-[#fff8eb] px-2.5 py-0.5 text-[11px] font-extrabold text-[#d97d00]">
+            Featured: Uttarayan · Jan 14
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {FESTIVAL_EVENTS.map((fest) => {
+            const plays = progress.completedFestivals?.[fest.id] ?? 0;
+            return (
+              <button
+                key={fest.id}
+                type="button"
+                data-testid={`festival-card-${fest.id}`}
+                onClick={() => onStartFestival(fest.id)}
+                className={cn(
+                  "flex flex-col gap-2 rounded-2xl border-2 border-b-4 bg-white p-3.5 text-left transition active:translate-y-0.5 active:border-b-2 touch-manipulation",
+                  fest.featured
+                    ? "border-[#1cb0f6] bg-gradient-to-br from-[#f0f9ff] to-white sm:col-span-2"
+                    : "border-[#e5e7eb]"
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f9fafb] text-2xl shadow-sm">
+                      {fest.emoji}
+                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-extrabold text-ink">{fest.name}</span>
+                        <span className="gu text-xs font-bold text-[#1488c4]">{fest.gu}</span>
+                        {fest.featured && (
+                          <span className="rounded-full bg-[#1cb0f6] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">
+                            Up Next · {fest.dateLabel}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-medium text-soft">{fest.gameTitle}</div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#eef9ff] px-2 py-0.5 text-[11px] font-extrabold text-[#1488c4]">
+                    {plays > 0 ? "✓ Played" : `+${fest.rewardGems} 💎`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {fest.words.map((w) => (
+                    <span
+                      key={w.gu}
+                      className="gu rounded-full border border-[#e5e7eb] bg-[#f9fafb] px-2 py-0.5 text-xs font-bold text-ink"
+                    >
+                      {w.emoji} {w.gu}
+                    </span>
+                  ))}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Word / Letter Pool Selector Pills */}
       <div className="flex flex-col gap-1.5">

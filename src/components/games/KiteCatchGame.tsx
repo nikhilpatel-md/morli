@@ -48,17 +48,41 @@ function spawnKites(round: ChoiceRound): FlyingKite[] {
   });
 }
 
+const KITE_STYLE_OVERRIDES: Record<string, { main: string; accent: string; border: string }[]> = {
+  "kite-sun": [
+    { main: "#f59e0b", accent: "#fef08a", border: "#b45309" },
+    { main: "#ea580c", accent: "#fde047", border: "#9a3412" },
+    { main: "#eab308", accent: "#ffffff", border: "#a16207" },
+    { main: "#f97316", accent: "#fef08a", border: "#c2410c" },
+  ],
+  "kite-starburst": [
+    { main: "#ec4899", accent: "#fbcfe8", border: "#9d174d" },
+    { main: "#8b5cf6", accent: "#ede9fe", border: "#5b21b6" },
+    { main: "#06b6d4", accent: "#cffafe", border: "#155e75" },
+    { main: "#d946ef", accent: "#fae8ff", border: "#86198f" },
+  ],
+  "kite-peacock": [
+    { main: "#0f8f86", accent: "#fde047", border: "#115e59" },
+    { main: "#147aaf", accent: "#e0f2fe", border: "#075985" },
+    { main: "#2f8f55", accent: "#fef08a", border: "#166534" },
+    { main: "#0d9488", accent: "#ccfbf1", border: "#134e4a" },
+  ],
+};
+
 export function KiteCatchGame({
   rounds,
   young,
+  kiteDesign,
   onProgress,
   onFinish,
 }: {
   rounds: ChoiceRound[];
   young: boolean;
+  kiteDesign?: string;
   onProgress: (roundIdx: number, score: number, combo: number) => void;
   onFinish: (score: number, mistakes: number) => void;
 }) {
+  const activeThemes = (kiteDesign && KITE_STYLE_OVERRIDES[kiteDesign]) || KITE_THEMES;
   const [roundIdx, setRoundIdx] = useState(0);
   const [kites, setKites] = useState<FlyingKite[]>(() => (rounds[0] ? spawnKites(rounds[0]) : []));
   const [caughtCount, setCaughtCount] = useState(0);
@@ -225,7 +249,7 @@ export function KiteCatchGame({
 
         {/* Flying Traditional Diamond Kites (પતંગ) */}
         {kites.map((k) => {
-          const theme = KITE_THEMES[k.themeIdx];
+          const theme = activeThemes[k.themeIdx % activeThemes.length];
           const yPx = k.baseY + Math.sin(timeRef.current * 2.4 + k.phase) * k.ampY;
           const tilt = k.vx > 0 ? 10 : -10;
           const isWobble = wobbleId === k.id;
