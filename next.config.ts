@@ -1,0 +1,23 @@
+import type { NextConfig } from "next";
+
+// Morli v3 is a static site (no server routes): "next build" writes it to out/, which Netlify serves as-is.
+// GitHub Pages serves the site under /morli/, so scripts/build-gh-pages.sh sets MORLI_BASE_PATH=/morli.
+// With no MORLI_BASE_PATH (Netlify), the site is built at the root exactly as before.
+const basePath = process.env.MORLI_BASE_PATH || "";
+
+const nextConfig: NextConfig = {
+  output: "export",
+  ...(basePath ? { basePath } : {}),
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  outputFileTracingRoot: import.meta.dirname,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

@@ -1,0 +1,26 @@
+{
+ "note": "Family food rules: vegetarian, no onion, no garlic, no meat, no eggs. Tests fail if any of these appear anywhere in Morli.",
+ "gu": [
+  "ડુંગળી",
+  "લસણ",
+  "માંસ",
+  "મરઘી",
+  "ચિકન",
+  "ઈંડ",
+  "ઇંડ",
+  "ઈંડું",
+  "મટન",
+  "માછલી"
+ ],
+ "en": [
+  "onion",
+  "garlic",
+  "meat",
+  "chicken",
+  "egg",
+  "mutton",
+  "fish",
+  "beef",
+  "pork"
+ ]
+}

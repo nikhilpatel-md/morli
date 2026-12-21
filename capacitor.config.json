@@ -1,0 +1,10 @@
+{
+  "appId": "family.morli.gujarati",
+  "appName": "Morli",
+  "webDir": "out",
+  "backgroundColor": "#FFF6E8",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  }
+}

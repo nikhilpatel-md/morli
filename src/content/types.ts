@@ -1,0 +1,257 @@
+export type ChildTrack = "young" | "reader";
+
+/**
+ * Learning track / legacy kid identifier.
+ * "young": Ages 4-7 Picture & Trace track (always-visible sound hints).
+ * "reader": Ages 8+ Reader & Builder track (fading hints & extra sentence building).
+ */
+export type KidId = ChildTrack | (string & {});
+
+export function isYoungTrack(trackOrKid: KidId): boolean {
+  return trackOrKid === "young";
+}
+
+export type ChildProfile = {
+  id: string;
+  name: string;
+  age: number;
+  track: ChildTrack;
+  avatar: string;
+  color: string;
+  progress: KidProgress;
+};
+
+export type AccountSession = {
+  email: string;
+  token: string;
+  lastSyncedAt: number | null;
+};
+
+export type MatraBlend = {
+  base: string;
+  matra: string;
+  result: string;
+  latin: string;
+};
+
+export type GreetingId = "jsn" | "namaste" | "kemchho";
+
+export type GreetingOption = {
+  id: GreetingId;
+  gu: string;
+  latin: string;
+  en: string;
+  emoji: string;
+};
+
+export type StartWord = {
+  gu: string;
+  latin: string;
+  en: string;
+  emoji: string;
+  /** True for advanced/literary bonus sounding-out words (e.g. ઐરાવત, ઔષધ). */
+  isBonus?: boolean;
+};
+
+export type TeachItem = {
+  id: string;
+  gu: string;
+  /** Optional custom spoken text (e.g. "ક અક્ષર" so single letters are spoken clearly). */
+  say?: string;
+  latin: string;
+  en: string;
+  emoji: string;
+  /** Kid-friendly US-English mouth / sound cue. */
+  mouthTip: string;
+  /** True if introduced fresh in Morli. */
+  isNew?: boolean;
+  /** Single character to trace on TraceCanvas. */
+  traceChar?: string;
+  /** For Barakhadi / matra lessons: shows base + matra = result. */
+  matraBlend?: MatraBlend;
+  /** Item role in the Letters-First Duolingo lesson loop. */
+  kind?: "letter" | "word" | "matra" | "phrase";
+  /** For letter items: picture & starting word (e.g. અ -> અનાર pomegranate). */
+  startWord?: StartWord;
+  /** True for bonus sounding-out words (e.g. ગજ, ખગ, તન, કનક). */
+  isBonus?: boolean;
+};
+
+export type DialogueLine = {
+  speaker: string;
+  emoji: string;
+  gu: string;
+  latin: string;
+  en: string;
+};
+
+export type SentenceTask = {
+  promptEn: string;
+  tiles: string[];
+  gu: string;
+  latin: string;
+};
+
+export type GrammarTask = {
+  promptEn: string;
+  options: { gu: string; latin: string; en: string }[];
+  correctIndex: number;
+  explanation: string;
+};
+
+export type ComprehensionQuestion = {
+  questionEn: string;
+  options: string[];
+  correctIndex: number;
+};
+
+export type Lesson = {
+  id: string;
+  levelId: number;
+  code: string;
+  title: string;
+  subtitle: string;
+  icon: string;
+  isCheck?: boolean;
+  /** Focus character for tracing inside the lesson. */
+  traceChar: string;
+  /** Items taught in this lesson. For a Unit Check, can be empty and pulls from reviewItemIds. */
+  items: TeachItem[];
+  /** Item IDs from earlier lessons for cumulative review inside the lesson or Unit Check. */
+  reviewItemIds?: string[];
+  /** Short dialogue or mini reading lines using taught words. */
+  dialogue: DialogueLine[];
+  /** Optional comprehension question. */
+  comprehension?: ComprehensionQuestion;
+  /** Word/syllable/phrase building tasks using learned letters & words. */
+  sentences: SentenceTask[];
+  /** Optional grammar choice. */
+  grammar?: GrammarTask;
+};
+
+export type Level = {
+  id: number;
+  title: string;
+  subtitle: string;
+  badge: string;
+  color: string;
+  bgTint: string;
+  lessons: Lesson[];
+};
+
+export type LetterInfo = {
+  gu: string;
+  latin: string;
+  hint: string;
+  group: "vowel" | "dental" | "retroflex" | "aspirated" | "consonant" | "special";
+  word: StartWord;
+};
+
+export type StoryWordToken = {
+  gu: string;
+  latin: string;
+  en: string;
+  emoji?: string;
+  punct?: string;
+};
+
+export type StoryCheck =
+  | {
+      kind: "tap-word";
+      promptEn: string;
+      targetWordGu: string;
+      explanation: string;
+    }
+  | {
+      kind: "pick";
+      promptEn: string;
+      options: { label: string; gu?: string; emoji?: string }[];
+      correctIndex: number;
+      explanation: string;
+    };
+
+export type StoryLine = {
+  id: string;
+  speaker: string;
+  emoji: string;
+  tokens: StoryWordToken[];
+  gu: string;
+  latin: string;
+  en: string;
+  checkAfter?: StoryCheck;
+};
+
+export type StoryMatchPair = {
+  gu: string;
+  latin: string;
+  en: string;
+  emoji: string;
+};
+
+export type Story = {
+  id: string;
+  levelId: number;
+  title: string;
+  titleGu: string;
+  subtitle: string;
+  icon: string;
+  badge: string;
+  lines: StoryLine[];
+  matchPairs: StoryMatchPair[];
+};
+
+export type ArcadeGameId =
+  | "balloon-pop"
+  | "memory-flip"
+  | "kite-catch"
+  | "picture-dash"
+  | "word-rocket";
+
+export type ArcadeGameStats = {
+  bestScore: number;
+  bestStars: number;
+  plays: number;
+};
+
+export type UnitGameKind = "match-pairs" | "sound-pop" | "word-builder";
+
+export type UnitGameMeta = {
+  id: string;
+  levelId: number;
+  kind: UnitGameKind;
+  title: string;
+  subtitle: string;
+  icon: string;
+};
+
+export type SpacedRecord = {
+  itemId: string;
+  /** Interval in days: 1, 3, or 7 */
+  intervalDays: 1 | 3 | 7;
+  /** Epoch ms when next review is due */
+  nextDueAt: number;
+  /** Number of correct recalls */
+  streak: number;
+  lastReviewedAt: number;
+};
+
+export type KidProgress = {
+  completedLessons: Record<string, number>;
+  masteredLevels: Record<number, boolean>;
+  stars: number;
+  spaced: Record<string, SpacedRecord>;
+  /** Total Duolingo-style XP earned across lessons, reviews, and letter tracing */
+  xp: number;
+  /** Consecutive active calendar days */
+  streakDays: number;
+  /** Local YYYY-MM-DD key of the last day the kid earned XP */
+  lastActiveDay: string | null;
+  /** Practice count per Gujarati letter character in the Letters & Tracing tab */
+  practicedLetters: Record<string, number>;
+  /** Completed interactive tap-the-word stories (storyId -> count) */
+  completedStories: Record<string, number>;
+  /** Completed end-of-unit games (levelId -> count) */
+  completedUnitGames: Record<number, number>;
+  /** Arcade games best score, best stars, and play count per game */
+  arcadeStats?: Record<string, ArcadeGameStats>;
+};

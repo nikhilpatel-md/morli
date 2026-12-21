@@ -1,0 +1,27 @@
+# Morli v5.1: static Next.js export (out/) + Netlify Functions v2 (netlify/functions/) for free cloud account sync.
+[build]
+  command = "npm run build"
+  publish = "out"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Clip names are hashes of their text and URLs carry ?v=<manifest version>, so clips can be cached.
+[[headers]]
+  for = "/voice/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/voice/gu/manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

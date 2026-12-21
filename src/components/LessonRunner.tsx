@@ -1,0 +1,875 @@
+"use client";
+
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  RotateCcw,
+  Sparkles,
+  Turtle,
+  Volume2,
+  X,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { itemSpoken } from "@/content/morli";
+import { isYoungTrack, type KidId, type KidProgress, type Lesson, type TeachItem } from "@/content/types";
+import { cn } from "@/lib/cn";
+import {
+  buildLessonQueue,
+  shuffleSeeded,
+  type LessonExercise,
+  type MatchPairEntry,
+} from "@/lib/lesson-queue";
+import { celebrateCorrect, type Praise } from "@/lib/praise";
+import { getLatinMode, getNextLessonAfter } from "@/lib/progress";
+import { say, saySlow } from "@/lib/speech";
+import { Mascot } from "./Mascot";
+import { ProgressiveTrace } from "./ProgressiveTrace";
+import { AudioPair, LatinText, useAutoSpeak } from "./Speak";
+import { Button } from "./ui/button";
+import { WordArt } from "./WordArt";
+
+export function LessonRunner({
+  lesson,
+  kidId,
+  progress,
+  onExit,
+  onComplete,
+  onSpacedHit,
+  onNextLesson,
+}: {
+  lesson: Lesson;
+  kidId: KidId;
+  progress: KidProgress;
+  onExit: () => void;
+  onComplete: (stars: number) => void;
+  onSpacedHit: (itemId: string, correct: boolean) => void;
+  onNextLesson?: (nextLessonId: string) => void;
+}) {
+  const queue = useMemo(() => buildLessonQueue(lesson, kidId), [lesson, kidId]);
+  const nextLesson = useMemo(() => getNextLessonAfter(lesson.id), [lesson.id]);
+  const latinMeet = getLatinMode(kidId, progress, lesson, false);
+  const latinPractice = getLatinMode(kidId, progress, lesson, true);
+
+  const [exIdx, setExIdx] = useState(0);
+  const [done, setDone] = useState(false);
+  const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<"right" | "wrong" | null>(null);
+  const [praise, setPraise] = useState<Praise | null>(null);
+  const [wrongMsg, setWrongMsg] = useState<string>("");
+  const [pickedId, setPickedId] = useState<string | null>(null);
+
+  // Match Pairs state
+  const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
+  const [matchedPairs, setMatchedPairs] = useState<Record<string, boolean>>({});
+  const [shakeRightId, setShakeRightId] = useState<string | null>(null);
+
+  // Build state
+  const [pickedTileIdxs, setPickedTileIdxs] = useState<number[]>([]);
+
+  // Trace state (managed per-letter inside ProgressiveTrace)
+
+  const completedRef = useRef(false);
+  const wrongAudioTimerRef = useRef<number | null>(null);
+
+  function clearWrongAudioTimer() {
+    if (wrongAudioTimerRef.current !== null) {
+      window.clearTimeout(wrongAudioTimerRef.current);
+      wrongAudioTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => () => clearWrongAudioTimer(), []);
+
+  // Reset when lesson changes
+  useEffect(() => {
+    setExIdx(0);
+    setDone(false);
+    setMistakes(0);
+    setFeedback(null);
+    setPraise(null);
+    setWrongMsg("");
+    setPickedId(null);
+    setSelectedLeft(null);
+    setMatchedPairs({});
+    setShakeRightId(null);
+    setPickedTileIdxs([]);
+    completedRef.current = false;
+    clearWrongAudioTimer();
+  }, [lesson.id]);
+
+  const current: LessonExercise | undefined = queue[exIdx];
+
+  // Auto-speak audio for the active exercise
+  const autoSpeakText = useMemo(() => {
+    if (done || !current) return undefined;
+    if (current.kind === "meet") return itemSpoken(current.item);
+    if (current.kind === "hear-pick") return itemSpoken(current.target);
+    if (current.kind === "picture-to-letter") return current.target.startWord?.gu ?? itemSpoken(current.target);
+    if (current.kind === "meaning-pick") return itemSpoken(current.target);
+    if (current.kind === "trace") return current.sayText;
+    if (current.kind === "build") return current.task.gu;
+    return undefined;
+  }, [done, current]);
+
+  useAutoSpeak(autoSpeakText, `${lesson.id}-${exIdx}-${current?.id ?? ""}`, Boolean(autoSpeakText));
+
+  // Trigger onComplete once when done
+  useEffect(() => {
+    if (done && !completedRef.current) {
+      completedRef.current = true;
+      const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+      onComplete(stars);
+    }
+  }, [done, mistakes, onComplete]);
+
+  // Shuffled right column for Match Pairs
+  const shuffledRightPairs: MatchPairEntry[] = useMemo(() => {
+    if (!current || current.kind !== "match-pairs") return [];
+    const shuf = shuffleSeeded(current.pairs, exIdx * 37 + lesson.levelId * 19 + 5);
+    if (shuf.length >= 2 && shuf.every((p, i) => p.id === current.pairs[i].id)) {
+      [shuf[0], shuf[1]] = [shuf[1], shuf[0]];
+    }
+    return shuf;
+  }, [current, exIdx, lesson.levelId]);
+
+  // Scrambled tiles for Build
+  const scrambledBuildTiles = useMemo(() => {
+    if (!current || current.kind !== "build") return [];
+    const indexed = current.task.tiles.map((text, idx) => ({ text, idx }));
+    const shuf = shuffleSeeded(indexed, exIdx * 43 + lesson.levelId * 11 + 3);
+    if (shuf.length >= 2 && shuf.every((t, i) => t.idx === i)) {
+      [shuf[0], shuf[1]] = [shuf[1], shuf[0]];
+    }
+    return shuf;
+  }, [current, exIdx, lesson.levelId]);
+
+  function advance() {
+    clearWrongAudioTimer();
+    setFeedback(null);
+    setPraise(null);
+    setWrongMsg("");
+    setPickedId(null);
+    setSelectedLeft(null);
+    setMatchedPairs({});
+    setShakeRightId(null);
+    setPickedTileIdxs([]);
+    if (exIdx + 1 < queue.length) {
+      setExIdx((i) => i + 1);
+    } else {
+      setDone(true);
+    }
+  }
+
+  function handleChoicePick(choice: TeachItem, target: TeachItem) {
+    if (feedback === "right") return;
+    clearWrongAudioTimer();
+    setPickedId(choice.id);
+    if (choice.id === target.id) {
+      setFeedback("right");
+      setWrongMsg("");
+      setPraise(celebrateCorrect());
+      onSpacedHit(target.id, true);
+    } else {
+      setMistakes((m) => m + 1);
+      setFeedback("wrong");
+      setWrongMsg(`You tapped ${choice.gu} (${choice.latin}). Listen to ${choice.gu}, then the right sound!`);
+      onSpacedHit(target.id, false);
+      // Replay what the child tapped first, pause briefly, then play the target sound so they hear the contrast
+      void say(itemSpoken(choice));
+      wrongAudioTimerRef.current = window.setTimeout(() => {
+        wrongAudioTimerRef.current = null;
+        void saySlow(itemSpoken(target));
+      }, 950);
+    }
+  }
+
+  function handlePairTapRight(entry: MatchPairEntry) {
+    if (!current || current.kind !== "match-pairs") return;
+    if (!selectedLeft || matchedPairs[entry.id]) return;
+
+    if (selectedLeft === entry.id) {
+      const nextMatched = { ...matchedPairs, [entry.id]: true };
+      setMatchedPairs(nextMatched);
+      setSelectedLeft(null);
+      setShakeRightId(null);
+      const nextPraise = celebrateCorrect();
+      setPraise(nextPraise);
+      if (Object.keys(nextMatched).length === current.pairs.length) {
+        setFeedback("right");
+      }
+    } else {
+      setMistakes((m) => m + 1);
+      setShakeRightId(entry.id);
+      setTimeout(() => setShakeRightId(null), 420);
+    }
+  }
+
+  function handleCheckBuild() {
+    if (!current || current.kind !== "build") return;
+    const built = pickedTileIdxs.map((i) => current.task.tiles[i]).join(" ");
+    if (built === current.task.gu) {
+      setFeedback("right");
+      setWrongMsg("");
+      setPraise(celebrateCorrect());
+    } else {
+      setMistakes((m) => m + 1);
+      setFeedback("wrong");
+      setWrongMsg(`Correct order: ${current.task.gu}`);
+      void saySlow(current.task.gu);
+    }
+  }
+
+  const pct = done
+    ? 100
+    : Math.max(8, Math.round(((exIdx + (feedback === "right" ? 1 : 0.25)) / Math.max(1, queue.length)) * 100));
+
+  // ===== LESSON COMPLETE SCREEN =====
+  if (done) {
+    const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+    const xpGain = lesson.isCheck ? 30 : 20;
+    return (
+      <div className="mx-auto flex max-w-lg flex-col items-center gap-5 px-4 py-8 text-center">
+        <Mascot mood="cheer" className="h-28 w-28" />
+        <div className="space-y-1">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-[#58cc02]">
+            Lesson Complete!
+          </div>
+          <h2 className="text-3xl font-extrabold text-ink">
+            {lesson.code} · {lesson.title}
+          </h2>
+          <p className="text-sm font-semibold text-soft">
+            {stars === 3 ? "Perfect round!" : "Awesome practice!"}
+          </p>
+        </div>
+
+        <div className="grid w-full grid-cols-2 gap-3">
+          <div className="rounded-2xl border-2 border-[#ffd699] bg-[#fff8eb] p-4 shadow-[0_3px_0_#ffd699]">
+            <div className="text-xs font-extrabold uppercase text-[#d97d00]">Total XP</div>
+            <div className="mt-1 text-2xl font-extrabold text-[#d97d00]">+{xpGain} XP</div>
+          </div>
+          <div className="rounded-2xl border-2 border-[#b8f28b] bg-[#f1fce8] p-4 shadow-[0_3px_0_#b8f28b]">
+            <div className="text-xs font-extrabold uppercase text-[#46a302]">Stars</div>
+            <div className="mt-1 text-2xl font-extrabold text-[#46a302]">
+              {"⭐".repeat(stars)}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex w-full flex-col gap-3 pt-2">
+          {nextLesson && onNextLesson && (
+            <Button
+              size="lg"
+              data-testid="next-lesson-btn"
+              onClick={() => onNextLesson(nextLesson.id)}
+              className="w-full uppercase tracking-wider"
+            >
+              Next: {nextLesson.code} {nextLesson.title} <ArrowRight className="h-5 w-5" />
+            </Button>
+          )}
+          <Button
+            size="lg"
+            variant="paper"
+            data-testid="back-to-path-btn"
+            onClick={onExit}
+            className="w-full uppercase tracking-wider"
+          >
+            Back to Path
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!current) return null;
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-24px)] max-w-lg flex-col px-4 pb-36 pt-3">
+      {/* DUOLINGO TOP PROGRESS HEADER */}
+      <div className="mb-5 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onExit}
+          aria-label="Exit lesson"
+          data-testid="exit-lesson-btn"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#e5e7eb] bg-white text-soft shadow-[0_2px_0_#e5e7eb] transition active:translate-y-0.5"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="relative h-4 flex-1 overflow-hidden rounded-full bg-[#e5e7eb]">
+          <div
+            className="h-full rounded-full bg-[#58cc02] transition-all duration-300"
+            style={{ width: `${pct}%` }}
+          >
+            <div className="mx-2 mt-1 h-1 rounded-full bg-white/35" />
+          </div>
+        </div>
+
+        <span className="shrink-0 rounded-full bg-[#f1fce8] px-2.5 py-1 text-xs font-extrabold text-[#46a302]">
+          {exIdx + 1}/{queue.length}
+        </span>
+      </div>
+
+      {/* ===== EXERCISE 1: MEET NEW LETTER / WORD / MATRA ===== */}
+      {current.kind === "meet" && (
+        <div
+          className="story-in flex flex-1 flex-col justify-between gap-5"
+          data-testid="exercise-meet"
+        >
+          <div className="card flex flex-col items-center gap-4 p-6 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e8ff] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#9b51e0]">
+                <Sparkles className="h-3.5 w-3.5" />
+                {current.item.kind === "letter"
+                  ? "New Letter"
+                  : current.item.kind === "matra"
+                  ? "New Vowel Sign"
+                  : current.item.kind === "phrase"
+                  ? "New Phrase"
+                  : "New Word"}
+              </span>
+              {current.item.isBonus && (
+                <span
+                  data-testid="bonus-word-badge"
+                  className="inline-flex items-center rounded-full border border-[#ffd699] bg-[#fff5e4] px-2.5 py-1 text-[11px] font-extrabold text-[#c86d00]"
+                >
+                  Bonus sounding-out word
+                </span>
+              )}
+            </div>
+
+            {current.item.matraBlend ? (
+              <div className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#ffd6eb] bg-[#fff5fa] px-4 py-3">
+                <span className="gu text-4xl font-bold text-ink">{current.item.matraBlend.base}</span>
+                <span className="text-2xl font-extrabold text-[#d9306e]">+</span>
+                <span className="gu text-4xl font-bold text-[#d9306e]">{current.item.matraBlend.matra}</span>
+                <span className="text-2xl font-extrabold text-[#d9306e]">=</span>
+                <span className="gu text-5xl font-bold text-[#58cc02]">{current.item.matraBlend.result}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void say(itemSpoken(current.item))}
+                className="flex min-h-[120px] min-w-[140px] flex-col items-center justify-center rounded-3xl border-2 border-[#e5e7eb] bg-[#fafcff] px-6 py-4 shadow-[0_4px_0_#e5e7eb] transition active:translate-y-0.5"
+              >
+                <span
+                  className={cn(
+                    "gu font-bold text-ink",
+                    current.item.gu.length <= 2 ? "text-7xl leading-none" : "text-4xl leading-snug"
+                  )}
+                >
+                  {current.item.gu}
+                </span>
+              </button>
+            )}
+
+            <AudioPair text={itemSpoken(current.item)} />
+
+            <div className="space-y-1">
+              <LatinText
+                latin={current.item.latin}
+                mode={latinMeet}
+                className="text-xl font-extrabold text-[#1488c4]"
+              />
+              <div className="text-base font-bold text-ink">{current.item.en}</div>
+              <p className="mx-auto max-w-xs text-xs font-semibold text-soft">
+                {current.item.mouthTip}
+              </p>
+            </div>
+
+            {current.item.startWord && (
+              <button
+                type="button"
+                onClick={() => void say(current.item.startWord!.gu)}
+                className="mt-1 flex w-full items-center justify-between rounded-2xl border-2 border-[#d8f1ff] bg-[#eef9ff] px-4 py-3 text-left shadow-[0_3px_0_#c2e7ff] transition active:translate-y-0.5"
+              >
+                <div className="flex items-center gap-3">
+                  <WordArt emoji={current.item.startWord.emoji} gu={current.item.startWord.gu} size="md" />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="gu text-2xl font-bold text-ink">{current.item.startWord.gu}</span>
+                      {current.item.startWord.isBonus && (
+                        <span className="rounded-full bg-[#fff5e4] px-2 py-0.5 text-[10px] font-extrabold text-[#c86d00]">
+                          Bonus sounding-out word
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-bold text-soft">
+                      {current.item.startWord.latin} · {current.item.startWord.en}
+                    </div>
+                  </div>
+                </div>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1cb0f6] text-white shadow-[0_2px_0_#1488c4]">
+                  <Volume2 className="h-5 w-5" />
+                </span>
+              </button>
+            )}
+          </div>
+
+          <Button
+            size="lg"
+            data-testid="meet-continue-btn"
+            onClick={advance}
+            className="w-full uppercase tracking-wider"
+          >
+            Got it <ArrowRight className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
+
+      {/* ===== EXERCISE 2: HEAR & PICK LETTER / WORD ===== */}
+      {current.kind === "hear-pick" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-5"
+          data-testid="exercise-hear-pick"
+        >
+          <h2 className="text-center text-2xl font-extrabold text-ink">
+            Tap what you hear
+          </h2>
+
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              aria-label="Hear sound"
+              data-testid="hear-pick-play"
+              onClick={() => void say(itemSpoken(current.target))}
+              className="flex h-20 w-20 items-center justify-center rounded-3xl bg-[#1cb0f6] text-white shadow-[0_6px_0_#1488c4] transition active:translate-y-1 touch-manipulation"
+            >
+              <Volume2 className="h-10 w-10" />
+            </button>
+            <button
+              type="button"
+              aria-label="Hear slowly"
+              onClick={() => void saySlow(itemSpoken(current.target))}
+              className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#e9cca3] bg-[#fff5e4] text-saffron-deep shadow-[0_4px_0_#e2be8d] transition active:translate-y-0.5 touch-manipulation"
+            >
+              <Turtle className="h-6 w-6" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {current.options.map((opt) => {
+              const isCorrect = opt.id === current.target.id;
+              const showRight = feedback === "right" && isCorrect;
+              const showWrong = feedback === "wrong" && pickedId === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={feedback === "right"}
+                  data-testid={`choice-${opt.id}`}
+                  data-correct={isCorrect ? "true" : "false"}
+                  onClick={() => handleChoicePick(opt, current.target)}
+                  className={cn(
+                    "flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-4 text-center transition active:translate-y-0.5 touch-manipulation",
+                    showRight
+                      ? "border-[#58cc02] bg-[#f1fce8] shadow-[0_4px_0_#58cc02]"
+                      : showWrong
+                      ? "border-[#ff4b4b] bg-[#fff0f0] shadow-[0_4px_0_#ff4b4b]"
+                      : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db] hover:border-[#84d8ff]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "gu font-bold text-ink",
+                      opt.gu.length <= 2 ? "text-5xl" : opt.gu.length <= 6 ? "text-2xl" : "text-lg"
+                    )}
+                  >
+                    {opt.gu}
+                  </span>
+                  {isYoungTrack(kidId) && (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-soft">
+                      <WordArt emoji={opt.emoji} gu={opt.startWord?.gu ?? opt.gu} size="xs" />
+                      <span>{opt.latin}</span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ===== EXERCISE 3: PICTURE & STARTING WORD -> LETTER ===== */}
+      {current.kind === "picture-to-letter" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-5"
+          data-testid="exercise-picture-to-letter"
+        >
+          <h2 className="text-center text-2xl font-extrabold text-ink">
+            Which letter starts this word?
+          </h2>
+
+          <button
+            type="button"
+            onClick={() => void say(current.target.startWord?.gu ?? itemSpoken(current.target))}
+            className="card flex flex-col items-center gap-2 border-2 border-[#d8f1ff] bg-[#f5fbff] p-5 text-center shadow-[0_4px_0_#cbe9ff] transition active:translate-y-0.5"
+          >
+            <WordArt
+              emoji={current.target.startWord?.emoji ?? current.target.emoji}
+              gu={current.target.startWord?.gu ?? current.target.gu}
+              size="lg"
+            />
+            <div className="gu text-3xl font-bold text-ink">
+              {current.target.startWord?.gu ?? current.target.gu}
+            </div>
+            <div className="flex items-center gap-2 text-sm font-bold text-soft">
+              <span>{current.target.startWord?.en ?? current.target.en}</span>
+              {isYoungTrack(kidId) && current.target.startWord?.latin && (
+                <span>· {current.target.startWord.latin}</span>
+              )}
+              <Volume2 className="h-4 w-4 text-[#1cb0f6]" />
+            </div>
+          </button>
+
+          <div className="grid grid-cols-2 gap-3">
+            {current.options.map((opt) => {
+              const isCorrect = opt.id === current.target.id;
+              const showRight = feedback === "right" && isCorrect;
+              const showWrong = feedback === "wrong" && pickedId === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={feedback === "right"}
+                  data-testid={`pic-choice-${opt.id}`}
+                  data-correct={isCorrect ? "true" : "false"}
+                  onClick={() => handleChoicePick(opt, current.target)}
+                  className={cn(
+                    "flex min-h-[100px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-4 transition active:translate-y-0.5 touch-manipulation",
+                    showRight
+                      ? "border-[#58cc02] bg-[#f1fce8] shadow-[0_4px_0_#58cc02]"
+                      : showWrong
+                      ? "border-[#ff4b4b] bg-[#fff0f0] shadow-[0_4px_0_#ff4b4b]"
+                      : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db] hover:border-[#84d8ff]"
+                  )}
+                >
+                  <span className="gu text-5xl font-bold text-ink">{opt.gu}</span>
+                  {isYoungTrack(kidId) && (
+                    <span className="text-xs font-extrabold text-[#1488c4]">{opt.latin}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ===== EXERCISE 4: READ WORD/PHRASE -> PICK MEANING ===== */}
+      {current.kind === "meaning-pick" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-5"
+          data-testid="exercise-meaning-pick"
+        >
+          <h2 className="text-center text-2xl font-extrabold text-ink">
+            What does this mean?
+          </h2>
+
+          <div className="card flex flex-col items-center gap-3 border-2 border-[#d8f1ff] bg-[#f5fbff] p-5 text-center">
+            <div className="gu text-4xl font-bold text-ink">{current.target.gu}</div>
+            <LatinText latin={current.target.latin} mode={latinPractice} className="text-sm font-bold" />
+            <AudioPair text={itemSpoken(current.target)} compact />
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5">
+            {current.options.map((opt) => {
+              const isCorrect = opt.id === current.target.id;
+              const showRight = feedback === "right" && isCorrect;
+              const showWrong = feedback === "wrong" && pickedId === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={feedback === "right"}
+                  data-testid={`meaning-choice-${opt.id}`}
+                  data-correct={isCorrect ? "true" : "false"}
+                  onClick={() => handleChoicePick(opt, current.target)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition active:translate-y-0.5 touch-manipulation",
+                    showRight
+                      ? "border-[#58cc02] bg-[#f1fce8] shadow-[0_4px_0_#58cc02]"
+                      : showWrong
+                      ? "border-[#ff4b4b] bg-[#fff0f0] shadow-[0_4px_0_#ff4b4b]"
+                      : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db] hover:border-[#84d8ff]"
+                  )}
+                >
+                  <WordArt emoji={opt.emoji} gu={opt.gu} size="sm" />
+                  <span className="text-base font-extrabold text-ink">{opt.en}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ===== EXERCISE 5: DUOLINGO IN-LESSON MATCH PAIRS ===== */}
+      {current.kind === "match-pairs" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-4"
+          data-testid="exercise-match-pairs"
+        >
+          <div className="text-center">
+            <h2 className="text-2xl font-extrabold text-ink">{current.promptEn}</h2>
+            <p className="text-xs font-bold text-soft">
+              Tap a Gujarati tile on the left, then its match on the right
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* LEFT COLUMN: GUJARATI */}
+            <div className="flex flex-col gap-2.5">
+              {current.pairs.map((pair) => {
+                const isMatched = Boolean(matchedPairs[pair.id]);
+                const isSelected = selectedLeft === pair.id;
+                return (
+                  <button
+                    key={pair.id}
+                    type="button"
+                    disabled={isMatched}
+                    data-testid={`pair-left-${pair.id}`}
+                    onClick={() => {
+                      setSelectedLeft(pair.id);
+                      void say(pair.leftSay);
+                    }}
+                    className={cn(
+                      "flex min-h-[76px] items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-center transition active:translate-y-0.5 touch-manipulation",
+                      isMatched
+                        ? "border-[#b8f28b] bg-[#f1fce8] text-[#46a302] opacity-70"
+                        : isSelected
+                        ? "border-[#1cb0f6] bg-[#eef9ff] shadow-[0_4px_0_#1cb0f6]"
+                        : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db]"
+                    )}
+                  >
+                    {isMatched && <Check className="h-4 w-4 shrink-0 text-[#58cc02]" />}
+                    <span
+                      className={cn(
+                        "gu font-bold",
+                        pair.leftGu.length <= 2 ? "text-3xl" : "text-xl"
+                      )}
+                    >
+                      {pair.leftGu}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* RIGHT COLUMN: SOUND / PICTURE / MEANING */}
+            <div className="flex flex-col gap-2.5">
+              {shuffledRightPairs.map((pair) => {
+                const isMatched = Boolean(matchedPairs[pair.id]);
+                const isShaking = shakeRightId === pair.id;
+                return (
+                  <button
+                    key={pair.id}
+                    type="button"
+                    disabled={isMatched}
+                    data-testid={`pair-right-${pair.id}`}
+                    onClick={() => handlePairTapRight(pair)}
+                    className={cn(
+                      "flex min-h-[76px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-3 py-2 text-center transition active:translate-y-0.5 touch-manipulation",
+                      isMatched
+                        ? "border-[#b8f28b] bg-[#f1fce8] text-[#46a302] opacity-70"
+                        : isShaking
+                        ? "border-[#ff4b4b] bg-[#fff0f0] shadow-[0_4px_0_#ff4b4b]"
+                        : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db] hover:border-[#84d8ff]"
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {pair.rightEmoji && <WordArt emoji={pair.rightEmoji} gu={pair.leftGu} size="xs" />}
+                      <span className="text-sm font-extrabold text-ink">{pair.rightLabel}</span>
+                    </div>
+                    {pair.rightSub && (
+                      <span className="text-xs font-semibold text-soft">{pair.rightSub}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== EXERCISE 6: CUMULATIVE WORD / PHRASE BUILDER ===== */}
+      {current.kind === "build" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-5"
+          data-testid="exercise-build"
+        >
+          <div className="text-center">
+            <h2 className="text-2xl font-extrabold text-ink">{current.task.promptEn}</h2>
+            <div className="mt-2 flex justify-center">
+              <AudioPair text={current.task.gu} compact />
+            </div>
+          </div>
+
+          {/* Answer drop zone */}
+          <div className="flex min-h-[74px] flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] p-3">
+            {pickedTileIdxs.length === 0 ? (
+              <span className="text-sm font-bold text-soft">Tap tiles below in order</span>
+            ) : (
+              pickedTileIdxs.map((tileIdx, pos) => (
+                <button
+                  key={`picked-${pos}-${tileIdx}`}
+                  type="button"
+                  disabled={feedback === "right"}
+                  onClick={() =>
+                    setPickedTileIdxs((prev) => prev.filter((_, i) => i !== pos))
+                  }
+                  className="gu rounded-2xl border-2 border-[#1cb0f6] bg-[#eef9ff] px-4 py-2 text-2xl font-bold text-ink shadow-[0_3px_0_#1cb0f6]"
+                >
+                  {current.task.tiles[tileIdx]}
+                </button>
+              ))
+            )}
+          </div>
+
+          {/* Tile bank */}
+          <div className="flex flex-wrap justify-center gap-2.5">
+            {scrambledBuildTiles.map(({ text, idx }) => {
+              const used = pickedTileIdxs.includes(idx);
+              return (
+                <button
+                  key={`bank-${idx}`}
+                  type="button"
+                  disabled={used || feedback === "right"}
+                  onClick={() => {
+                    void say(text);
+                    setPickedTileIdxs((prev) => [...prev, idx]);
+                    if (feedback === "wrong") setFeedback(null);
+                  }}
+                  className={cn(
+                    "gu rounded-2xl border-2 px-5 py-3 text-2xl font-bold transition active:translate-y-0.5 touch-manipulation",
+                    used
+                      ? "border-[#e5e7eb] bg-[#f3f4f6] text-transparent"
+                      : "border-[#e5e7eb] bg-white text-ink shadow-[0_4px_0_#d1d5db]"
+                  )}
+                >
+                  {text}
+                </button>
+              );
+            })}
+          </div>
+
+          {feedback !== "right" && (
+            <Button
+              size="lg"
+              disabled={pickedTileIdxs.length !== current.task.tiles.length}
+              data-testid="build-check-btn"
+              onClick={handleCheckBuild}
+              className="mt-auto w-full uppercase tracking-wider"
+            >
+              Check
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* ===== EXERCISE 7: PROGRESSIVE 3-ROUND LETTER WRITING ===== */}
+      {current.kind === "trace" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-3"
+          data-testid="exercise-trace"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-extrabold text-ink">
+                Write <span className="gu text-3xl text-[#58cc02]">{current.char}</span>
+              </h2>
+              {current.wordHint && (
+                <div className="text-xs font-bold text-soft">{current.wordHint}</div>
+              )}
+            </div>
+            <AudioPair text={current.sayText} compact />
+          </div>
+
+          <div className="card overflow-hidden p-3">
+            <ProgressiveTrace
+              key={current.id}
+              letter={current.char}
+              rounds={current.rounds}
+              praise={praise}
+              continueLabel="Continue"
+              continueTestId="trace-continue-btn"
+              skipLabel="Skip to Next"
+              skipTestId="trace-skip-btn"
+              onAllComplete={() => {
+                setPraise(celebrateCorrect());
+              }}
+              onContinue={advance}
+              onSkip={advance}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ===== DUOLINGO SLIDE-UP FEEDBACK TRAY ===== */}
+      {feedback && (
+        <div
+          data-testid={feedback === "right" ? "feedback-right" : "feedback-wrong"}
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-40 border-t-2 px-4 py-4 shadow-2xl",
+            feedback === "right"
+              ? "border-[#b8f28b] bg-[#d7ffb8]"
+              : "border-[#ffc1c1] bg-[#ffdfe0]"
+          )}
+        >
+          <div className="mx-auto flex max-w-lg flex-col gap-3">
+            <div className="flex items-center gap-3">
+              {feedback === "right" ? (
+                <CheckCircle2 className="h-8 w-8 shrink-0 text-[#58cc02]" />
+              ) : (
+                <XCircle className="h-8 w-8 shrink-0 text-[#ea2b2b]" />
+              )}
+              <div className="min-w-0 flex-1">
+                {feedback === "right" ? (
+                  <>
+                    <div className="flex items-baseline gap-2">
+                      <span className="gu text-xl font-extrabold text-[#46a302]">
+                        {praise?.gu ?? "શાબાશ!"}
+                      </span>
+                      <span className="text-sm font-bold text-[#46a302]">
+                        {praise?.en ?? "Well done!"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-base font-extrabold text-[#ea2b2b]">Try again!</div>
+                    <div className="text-xs font-bold text-[#b91c1c]">{wrongMsg}</div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {feedback === "right" ? (
+              <Button
+                size="lg"
+                data-testid="feedback-continue-btn"
+                onClick={advance}
+                className="w-full uppercase tracking-wider"
+              >
+                Continue <ArrowRight className="h-5 w-5" />
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                variant="paper"
+                data-testid="feedback-retry-btn"
+                onClick={() => {
+                  setFeedback(null);
+                  setPickedId(null);
+                }}
+                className="w-full border-[#ff4b4b] text-[#ea2b2b] uppercase tracking-wider"
+              >
+                Got it, try again
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,10 @@
+# Morli
+
+Gujarati learning app for kids ages 4 to 12, with letters, progressive stroke-order tracing, interactive read-along stories, and animated learning games.
+
+- **Universal family profiles:** Start right away on one device ("Try it now, no account") or create a free parent account with cloud sync, recovery-code password reset, and one-click permanent account deletion.
+- **Natural Gujarati audio:** Pre-rendered natural Gujarati voice clips cached offline for car and plane rides.
+- **Development:**
+  - `npm test` — run Vitest suite (curriculum, taught-only distractors, sound hints, accounts, tracing, voice coverage).
+  - `npm run build` — static Next.js export to `out/` (Netlify).
+  - `MORLI_BASE_PATH=/morli npm run build` — static export for GitHub Pages (`docs/`).
