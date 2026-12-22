@@ -135,6 +135,10 @@ export function isAllowedOrigin(origin: string | null): boolean {
   if (origin === "https://morli.netlify.app") return true;
   if (/^https:\/\/[a-z0-9-]+--morli\.netlify\.app$/.test(origin)) return true;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  // Capacitor iOS/Android shells load bundled assets from these local origins.
+  if (origin === "https://localhost" || origin === "capacitor://localhost" || origin === "ionic://localhost") {
+    return true;
+  }
   return false;
 }
 

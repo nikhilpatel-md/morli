@@ -39,7 +39,8 @@ export function PrivacyNoticeModal({ onClose }: { onClose: () => void }) {
             <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-soft">
               <li>Only your child&apos;s nickname or first name, optional age and learning track, avatar, and Gujarati learning progress (completed lessons, traced letters, stars, and XP).</li>
               <li>If you choose &ldquo;Try it now, no account,&rdquo; everything stays right on your device and is never sent to any server.</li>
-              <li>If a parent creates a free cloud account, we also store the parent&apos;s email and a secure hashed password so progress syncs across your family&apos;s devices.</li>
+              <li>If a parent creates a free cloud account, we also store the parent&apos;s email and a secure hashed password so progress syncs across your family&apos;s devices. Account data is stored on Morli&apos;s own Netlify backend, not sold or shared with advertisers.</li>
+              <li>The optional microphone is used only for &ldquo;Say It! &amp; Compare.&rdquo; Recordings stay in temporary memory on this device, are never uploaded, and are discarded when you leave the card.</li>
             </ul>
           </div>
 
@@ -59,7 +60,7 @@ export function PrivacyNoticeModal({ onClose }: { onClose: () => void }) {
               Parents stay in full control
             </h3>
             <p className="mt-1 text-xs text-[#8a4f00]">
-              Parents can reset a child&apos;s progress or permanently delete their account and all stored child data anytime from the grown-up Parent Guide inside the app.
+              Parents can reset a child&apos;s progress or permanently delete their account and all stored child data anytime from the grown-up Parent Guide inside the app. The full privacy notice is also published at morli.netlify.app/privacy.
             </p>
           </div>
         </div>

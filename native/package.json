@@ -1,0 +1,23 @@
+{
+  "name": "morli-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor iOS shell for Morli. Web assets are copied in at build time.",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "sync": "npm run copy-web && npx cap sync ios",
+    "apply-ios-config": "node scripts/apply-ios-config.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/keyboard": "8.0.7",
+    "@capacitor/splash-screen": "8.0.3",
+    "@capacitor/status-bar": "8.0.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}

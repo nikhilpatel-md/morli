@@ -212,7 +212,25 @@ export function App() {
     document.addEventListener("touchend", unlock, opts);
     document.addEventListener("click", unlock, opts);
     document.addEventListener("keydown", unlock, opts);
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+    const blockExternal = (event: MouseEvent) => {
+      const nativeShell = Boolean(
+        (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+      );
+      if (!nativeShell) return;
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener("click", blockExternal, true);
+    const nativeShell = Boolean(
+      (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
+    if (!nativeShell && process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       void navigator.serviceWorker
         .register((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/sw.js")
         .catch(() => undefined);
@@ -221,6 +239,7 @@ export function App() {
       document.removeEventListener("touchend", unlock, opts);
       document.removeEventListener("click", unlock, opts);
       document.removeEventListener("keydown", unlock, opts);
+      document.removeEventListener("click", blockExternal, true);
     };
   }, []);
 

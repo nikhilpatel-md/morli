@@ -8,3 +8,4 @@ Gujarati learning app for kids ages 4 to 12, with letters, progressive stroke-or
   - `npm test` — run Vitest suite (curriculum, taught-only distractors, sound hints, accounts, tracing, voice coverage).
   - `npm run build` — static Next.js export to `out/` (Netlify).
   - `MORLI_BASE_PATH=/morli npm run build` — static export for GitHub Pages (`docs/`).
+- **iPhone / iPad:** native Capacitor shell lives in `native/`. See `native/README.md` and `APP_STORE.md`. The website build is unchanged.

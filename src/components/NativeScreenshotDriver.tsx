@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect } from "react";
+import { isNativeMorliApp } from "@/lib/native-app";
+
+function sleep(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function waitFor<T extends Element>(selector: string, timeoutMs = 12000): Promise<T | null> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const node = document.querySelector(selector);
+    if (node) return node as T;
+    await sleep(150);
+  }
+  return null;
+}
+
+function click(selector: string) {
+  const node = document.querySelector(selector) as HTMLElement | null;
+  node?.click();
+  return Boolean(node);
+}
+
+function mark(step: string) {
+  console.log(`MORLI_SHOT:${step}`);
+}
+
+async function runScreenshotTour() {
+  mark("welcome");
+  await sleep(1200);
+
+  click('[data-testid="welcome-try-local"]');
+  const nameInput = await waitFor<HTMLInputElement>('[data-testid="child-name-input"]');
+  if (nameInput) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(nameInput, "Maya");
+    nameInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await sleep(300);
+  click('[data-testid="child-save-btn"]');
+  await waitFor('[data-testid="path-start-node"]');
+  await sleep(400);
+  click('[data-testid="path-start-node"]');
+  await waitFor('[data-testid="exit-lesson-btn"]');
+  await sleep(800);
+  mark("lesson");
+  await sleep(2200);
+
+  click('[data-testid="exit-lesson-btn"]');
+  await waitFor('[data-testid="nav-letters"]');
+  click('[data-testid="nav-letters"]');
+  await waitFor('[data-testid="continue-letters-btn"]');
+  click('[data-testid="continue-letters-btn"]');
+  await waitFor('[data-testid="letter-practice-session"]');
+  await sleep(800);
+  mark("tracing");
+  await sleep(2200);
+
+  click('[data-testid="letter-session-exit"]');
+  await waitFor('[data-testid="nav-stories"]');
+  click('[data-testid="nav-stories"]');
+  await waitFor('[data-testid="story-card-story-u1"]');
+  click('[data-testid="story-card-story-u1"]');
+  await waitFor('[data-testid="story-runner"]');
+  await sleep(800);
+  mark("story");
+  await sleep(2200);
+
+  const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
+  closeStory?.click();
+  await waitFor('[data-testid="nav-games"]');
+  click('[data-testid="nav-games"]');
+  await waitFor('[data-testid="play-balloon-pop"]');
+  click('[data-testid="play-balloon-pop"]');
+  await waitFor('[data-testid="arcade-runner-balloon-pop"]');
+  await sleep(800);
+  mark("game");
+  await sleep(2200);
+  mark("done");
+}
+
+/** Native-only tour used by CI to land on App Store screenshot screens. */
+export function NativeScreenshotDriver() {
+  useEffect(() => {
+    if (!isNativeMorliApp()) return;
+
+    const startIfRequested = (url?: string) => {
+      const href = url ?? window.location.href;
+      if (href.includes("screenshots") || window.location.search.includes("screenshots=1")) {
+        void runScreenshotTour();
+      }
+    };
+
+    startIfRequested();
+
+    const cap = (window as Window & {
+      Capacitor?: { Plugins?: { App?: { addListener?: (event: string, cb: (data: { url: string }) => void) => void } } };
+    }).Capacitor;
+    cap?.Plugins?.App?.addListener?.("appUrlOpen", (data) => startIfRequested(data.url));
+  }, []);
+
+  return null;
+}
