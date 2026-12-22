@@ -12,7 +12,7 @@ Do not publish the listing with the individual seller name if the LLC transfer w
 ## Before the first upload
 
 1. In [Apple Developer Identifiers](https://developer.apple.com/account/resources/identifiers/list), register App ID `com.nikhilpatel.morli` and enable the In-App Purchase capability.
-2. In App Store Connect, create the app **Morli** with that bundle ID, platform iOS, and SKU `morli-ios`.
+2. The App Store Connect record already exists: **Morli: Learn Gujarati**, bundle `com.nikhilpatel.morli`, SKU `morli-ios-001`, Apple ID `6850492249`.
 3. Create a non-consumable in-app purchase:
    - Product ID: `com.nikhilpatel.morli.unlockall`
    - Reference name: Unlock all of Morli
@@ -26,7 +26,7 @@ Do not publish the listing with the individual seller name if the LLC transfer w
 
 ## Draft listing
 
-**Name:** Morli
+**Name:** Morli: Learn Gujarati
 
 **Subtitle:** Gujarati letters for kids
 
@@ -63,6 +63,8 @@ Morli is designed for families who want a calm, ad-free way to share Gujarati wi
 **Privacy Policy URL:** https://morli.netlify.app/privacy
 
 **Marketing URL:** https://morli.netlify.app
+
+**App Store URL:** https://apps.apple.com/app/id6850492249
 
 **Copyright:** COPYRIGHT_PLACEHOLDER
 

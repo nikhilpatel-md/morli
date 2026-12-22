@@ -23,12 +23,20 @@ function click(selector: string) {
   return Boolean(node);
 }
 
-function mark(step: string) {
+async function mark(step: string) {
   console.log(`MORLI_SHOT:${step}`);
+  const cap = (window as Window & {
+    Capacitor?: { Plugins?: { MorliScreenshots?: { mark?: (opts: { step: string }) => Promise<unknown> } } };
+  }).Capacitor;
+  try {
+    await cap?.Plugins?.MorliScreenshots?.mark?.({ step });
+  } catch {
+    // CI can still fall back to the timed capture if the marker is unavailable.
+  }
 }
 
 async function runScreenshotTour() {
-  mark("welcome");
+  await mark("welcome");
   await sleep(1200);
 
   click('[data-testid="welcome-try-local"]');
@@ -45,8 +53,8 @@ async function runScreenshotTour() {
   click('[data-testid="path-start-node"]');
   await waitFor('[data-testid="exit-lesson-btn"]');
   await sleep(2000);
-  mark("lesson");
-  await sleep(6000);
+  await mark("lesson");
+  await sleep(10000);
 
   click('[data-testid="exit-lesson-btn"]');
   await waitFor('[data-testid="nav-letters"]');
@@ -55,8 +63,8 @@ async function runScreenshotTour() {
   click('[data-testid="continue-letters-btn"]');
   await waitFor('[data-testid="letter-practice-session"]');
   await sleep(2000);
-  mark("tracing");
-  await sleep(6000);
+  await mark("tracing");
+  await sleep(10000);
 
   click('[data-testid="letter-session-exit"]');
   await waitFor('[data-testid="nav-stories"]');
@@ -65,8 +73,8 @@ async function runScreenshotTour() {
   click('[data-testid="story-card-story-u1"]');
   await waitFor('[data-testid="story-runner"]');
   await sleep(2000);
-  mark("story");
-  await sleep(6000);
+  await mark("story");
+  await sleep(10000);
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
@@ -80,8 +88,8 @@ async function runScreenshotTour() {
   click('[data-testid="play-balloon-pop"]');
   await waitFor('[data-testid="arcade-runner-balloon-pop"]', 15000);
   await sleep(2000);
-  mark("game");
-  await sleep(8000);
+  await mark("game");
+  await sleep(10000);
 
   const exitGame = document.querySelector('[data-testid="arcade-exit-btn"]') as HTMLElement | null;
   exitGame?.click();
@@ -108,9 +116,9 @@ async function runScreenshotTour() {
   click('[data-testid="native-parent-gate-submit"]');
   await waitFor('[data-testid="unlock-paywall"]');
   await sleep(2000);
-  mark("paywall");
-  await sleep(8000);
-  mark("done");
+  await mark("paywall");
+  await sleep(10000);
+  await mark("done");
 }
 
 /** Native-only tour used by CI to land on App Store screenshot screens. */
