@@ -78,17 +78,23 @@ def find_build() -> dict | None:
 
 
 def set_export_compliance(build_id: str) -> None:
-    request(
-        "PATCH",
-        f"/v1/builds/{build_id}",
-        {
-            "data": {
-                "type": "builds",
-                "id": build_id,
-                "attributes": {"usesNonExemptEncryption": False},
-            }
-        },
-    )
+    try:
+        request(
+            "PATCH",
+            f"/v1/builds/{build_id}",
+            {
+                "data": {
+                    "type": "builds",
+                    "id": build_id,
+                    "attributes": {"usesNonExemptEncryption": False},
+                }
+            },
+        )
+    except SystemExit as error:
+        if "already set" in str(error):
+            print("Export compliance already set: usesNonExemptEncryption=false")
+            return
+        raise
     print("Export compliance set: usesNonExemptEncryption=false")
 
 
