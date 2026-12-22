@@ -6,8 +6,17 @@ export function isWebSampleMode(): boolean {
   return process.env.NEXT_PUBLIC_MORLI_WEB_SAMPLE === "1";
 }
 
-/** iOS always uses the free Unit 1 sample until unlocked. The live website stays fully free by default. */
+/**
+ * Family TestFlight builds set MORLI_UNLOCK_ALL=1 so every unit is open and the paywall stays hidden.
+ * Leave the flag off for the later App Store build, which brings the Unit 1 sample and paywall back.
+ */
+export function isUnlockAllBuild(): boolean {
+  return process.env.NEXT_PUBLIC_MORLI_UNLOCK_ALL === "1";
+}
+
+/** iOS uses the free Unit 1 sample until unlocked, unless this build unlocks everything. The live website stays fully free by default. */
 export function isSampleExperience(): boolean {
+  if (isUnlockAllBuild()) return false;
   return isNativeMorliApp() || isWebSampleMode();
 }
 

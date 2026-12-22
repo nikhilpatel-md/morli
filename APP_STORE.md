@@ -22,7 +22,7 @@ Do not publish the listing with the individual seller name if the LLC transfer w
 3. Add GitHub repository secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`.
 4. Merge the CORS update so `https://localhost` (the Capacitor origin) can call `https://morli.netlify.app/.netlify/functions/accounts`. Then confirm Netlify has deployed.
 5. Confirm the privacy page is live at [https://morli.netlify.app/privacy](https://morli.netlify.app/privacy).
-6. Run the **iOS** workflow with **Run workflow** to archive and upload to TestFlight.
+6. Run the **iOS** workflow with **Run workflow**, or push a `testflight-*` tag, to archive and upload to TestFlight. The release build sets `MORLI_UNLOCK_ALL=1`, so this family TestFlight build opens every unit and hides the paywall while the Paid Apps Agreement is unsigned. Leave that flag off for the later App Store build. Export compliance is answered as no non-exempt encryption (`ITSAppUsesNonExemptEncryption` is false). Do not submit that build for App Review or external testing.
 
 ## Draft listing
 

@@ -6,6 +6,7 @@ import appConfig from "./native/app-config.json";
 // With no MORLI_BASE_PATH (Netlify), the site is built at the root exactly as before.
 const basePath = process.env.MORLI_BASE_PATH || "";
 const webSample = process.env.MORLI_WEB_SAMPLE === "1" ? "1" : "";
+const unlockAll = process.env.MORLI_UNLOCK_ALL === "1" ? "1" : "";
 
 const nextConfig: NextConfig = {
   output: "export",
@@ -13,6 +14,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_MORLI_WEB_SAMPLE: webSample,
+    NEXT_PUBLIC_MORLI_UNLOCK_ALL: unlockAll,
     NEXT_PUBLIC_UNLOCK_PRODUCT_ID: appConfig.unlockProductId,
     NEXT_PUBLIC_APP_STORE_URL: appConfig.appStoreUrl,
   },

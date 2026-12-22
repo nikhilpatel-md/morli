@@ -76,7 +76,7 @@ import {
 } from "@/lib/progress";
 import { precacheUnitClips, say, voice } from "@/lib/speech";
 import { generateParentChallenge, matchesChildNameForReset, verifyParentAnswer, type ParentMathChallenge } from "@/lib/parent-gate";
-import { isLetterOpen, isSampleExperience, isUnitOpen, openLetterCount } from "@/lib/access";
+import { isLetterOpen, isSampleExperience, isUnitOpen, isUnlockAllBuild, openLetterCount } from "@/lib/access";
 import { loadStoreOffer } from "@/lib/morli-store";
 import { AccountGate, ChildAccountSheet, GreetingPicker, type SyncStatus } from "./AccountGate";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
@@ -194,7 +194,7 @@ export function App() {
     setState(saved);
     setReady(true);
     voice.preload();
-    void loadStoreOffer().then((offer) => setContentUnlocked(offer.unlocked));
+    void loadStoreOffer().then((offer) => setContentUnlocked(isUnlockAllBuild() || offer.unlocked));
 
     // Refresh cloud state in background if signed in
     if (saved.account?.token) {

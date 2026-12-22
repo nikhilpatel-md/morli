@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - "cursor/**"
+    tags:
+      - "testflight-*"
   pull_request:
   workflow_dispatch:
     inputs:
@@ -176,9 +178,9 @@ jobs:
 
   release:
     name: Signed archive and TestFlight upload
-    if: github.event_name == 'workflow_dispatch' && inputs.upload_to_testflight
+    if: startsWith(github.ref, 'refs/tags/testflight-') || (github.event_name == 'workflow_dispatch' && inputs.upload_to_testflight)
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -221,6 +223,9 @@ jobs:
         run: npm ci
 
       - name: Build static web app
+        env:
+          # Family TestFlight build: all units open, paywall hidden. Omit this flag to restore the paywall.
+          MORLI_UNLOCK_ALL: "1"
         run: npm run build
 
       - name: Install native dependencies
@@ -318,6 +323,15 @@ jobs:
             --file "$IPA" \
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Set export compliance and report TestFlight status
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MORLI_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 -m pip install --quiet PyJWT cryptography
+          python3 native/scripts/testflight-status.py
 
       - name: Remove API key file
         if: always()
