@@ -136,8 +136,9 @@ jobs:
           xcrun simctl shutdown "$IPHONE_UDID" || true
           native/scripts/capture-screenshots.sh "$IPAD_UDID" native/screenshots ipad-13
 
-          python3 -m pip install --quiet pillow
-          python3 - <<'PY'
+          python3 -m venv "$RUNNER_TEMP/morli-venv"
+          "$RUNNER_TEMP/morli-venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/morli-venv/bin/python" - <<'PY'
           from pathlib import Path
           import hashlib
           from PIL import Image, ImageChops, ImageStat
@@ -268,8 +269,9 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          python3 -m pip install --quiet PyJWT cryptography
-          python3 native/scripts/manual-sign.py
+          python3 -m venv "$RUNNER_TEMP/morli-venv"
+          "$RUNNER_TEMP/morli-venv/bin/pip" install --quiet PyJWT cryptography
+          "$RUNNER_TEMP/morli-venv/bin/python" native/scripts/manual-sign.py
 
       - name: Archive signed Release build
         working-directory: native/ios/App
@@ -355,8 +357,9 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           MORLI_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          python3 -m pip install --quiet PyJWT cryptography
-          python3 native/scripts/testflight-status.py
+          python3 -m venv "$RUNNER_TEMP/morli-venv"
+          "$RUNNER_TEMP/morli-venv/bin/pip" install --quiet PyJWT cryptography
+          "$RUNNER_TEMP/morli-venv/bin/python" native/scripts/testflight-status.py
 
       - name: Remove signing files
         if: always()
