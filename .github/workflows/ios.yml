@@ -263,52 +263,75 @@ jobs:
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
           echo "API_PRIVATE_KEYS_DIR=$KEY_DIR" >> "$GITHUB_ENV"
 
-      - name: Archive signed Release build
-        working-directory: native/ios/App
+      - name: Create manual distribution signing assets
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m pip install --quiet PyJWT cryptography
+          python3 native/scripts/manual-sign.py
+
+      - name: Archive signed Release build
+        working-directory: native/ios/App
+        env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          security unlock-keychain -p "$MORLI_KEYCHAIN_PASSWORD" "$MORLI_KEYCHAIN_PATH"
           xcodebuild \
             -project App.xcodeproj \
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Morli.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$MORLI_PROFILE_UUID" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $MORLI_KEYCHAIN_PATH" \
             archive
 
       - name: Export App Store IPA
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import os
-          src = Path("native/ExportOptions.plist").read_text()
           team = os.environ["APPLE_TEAM_ID"]
-          if "<key>teamID</key>" not in src:
-              src = src.replace("</dict>", f"\t<key>teamID</key>\n\t<string>{team}</string>\n</dict>")
-          Path(os.environ["RUNNER_TEMP"] + "/ExportOptions.plist").write_text(src)
+          profile = os.environ["MORLI_PROFILE_UUID"]
+          Path(os.environ["RUNNER_TEMP"] + "/ExportOptions.plist").write_text(
+              "\n".join([
+                  '<?xml version="1.0" encoding="UTF-8"?>',
+                  '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+                  '<plist version="1.0">',
+                  "<dict>",
+                  "  <key>method</key>",
+                  "  <string>app-store-connect</string>",
+                  "  <key>signingStyle</key>",
+                  "  <string>manual</string>",
+                  "  <key>signingCertificate</key>",
+                  "  <string>Apple Distribution</string>",
+                  "  <key>teamID</key>",
+                  f"  <string>{team}</string>",
+                  "  <key>provisioningProfiles</key>",
+                  "  <dict>",
+                  "    <key>com.nikhilpatel.morli</key>",
+                  f"    <string>{profile}</string>",
+                  "  </dict>",
+                  "  <key>uploadSymbols</key>",
+                  "  <true/>",
+                  "</dict>",
+                  "</plist>",
+                  "",
+              ])
+          )
           PY
+          security unlock-keychain -p "$MORLI_KEYCHAIN_PASSWORD" "$MORLI_KEYCHAIN_PATH"
           xcodebuild \
             -exportArchive \
             -archivePath "$RUNNER_TEMP/Morli.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
 
       - name: Upload to App Store Connect / TestFlight
         env:
@@ -335,6 +358,10 @@ jobs:
           python3 -m pip install --quiet PyJWT cryptography
           python3 native/scripts/testflight-status.py
 
-      - name: Remove API key file
+      - name: Remove signing files
         if: always()
-        run: rm -rf "$RUNNER_TEMP/private_keys"
+        run: |
+          if [[ -n "${MORLI_KEYCHAIN_PATH:-}" ]]; then
+            security delete-keychain "$MORLI_KEYCHAIN_PATH" >/dev/null 2>&1 || true
+          fi
+          rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/morli-signing"
