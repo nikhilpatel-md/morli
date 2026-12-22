@@ -37,7 +37,8 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-.gu {
+.gu,
+.gu-text {
   font-family: var(--font-gu);
   line-height: 1.5;
   padding-top: 0.06em;

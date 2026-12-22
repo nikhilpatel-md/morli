@@ -29,6 +29,22 @@ interface FlyingKite {
 
 const ARENA_H = 440;
 
+/** Counts visible Gujarati characters (ignoring spaces) so labels scale cleanly. */
+export function kiteLabelFontSize(gu: string): number {
+  const words = gu.trim().split(/\s+/);
+  const longest = Math.max(...words.map((w) => [...w].length));
+  const total = [...gu.replace(/\s+/g, "")].length;
+  if (total <= 2 && longest <= 2) return 24;
+  if (longest <= 4 && total <= 6) return 19;
+  if (longest <= 7) return 16;
+  return 14;
+}
+
+/** Only phrases with spaces may wrap (between words), never inside a Gujarati word. */
+export function kiteLabelNeedsWrap(gu: string): boolean {
+  return /\s/.test(gu.trim()) && [...gu.replace(/\s+/g, "")].length > 7;
+}
+
 function spawnKites(round: ChoiceRound): FlyingKite[] {
   const rows = [62, 128, 194, 258];
   return round.options.map((opt, idx) => {
@@ -281,7 +297,16 @@ export function KiteCatchGame({
                   <line x1="40" y1="6" x2="40" y2="74" stroke={theme.accent} strokeWidth="2" opacity="0.7" />
                   <path d="M8 40 Q40 22 72 40" fill="none" stroke={theme.accent} strokeWidth="2" opacity="0.7" />
                 </svg>
-                <span className="gu-text relative z-10 text-2xl font-extrabold text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)]">
+                <span
+                  data-testid="kite-label"
+                  className="gu relative z-10 inline-flex max-w-[124px] items-center justify-center rounded-xl border-2 bg-white/95 px-1.5 text-center font-extrabold leading-tight text-ink shadow-sm"
+                  style={{
+                    borderColor: theme.border,
+                    fontSize: kiteLabelFontSize(k.gu),
+                    whiteSpace: kiteLabelNeedsWrap(k.gu) ? "normal" : "nowrap",
+                    wordBreak: "keep-all",
+                  }}
+                >
                   {k.gu}
                 </span>
               </div>
