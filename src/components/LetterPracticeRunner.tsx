@@ -14,20 +14,22 @@ export function LetterPracticeRunner({
   startIndex,
   practicedLetters,
   onPracticeLetter,
+  letterCount = LETTERS.length,
   onExit,
 }: {
   startIndex: number;
   practicedLetters: Record<string, number>;
   onPracticeLetter: (letterGu: string) => void;
+  letterCount?: number;
   onExit: () => void;
 }) {
-  const safeStart = Math.max(0, Math.min(LETTERS.length - 1, startIndex));
+  const safeStart = Math.max(0, Math.min(letterCount - 1, startIndex));
   const [currentIndex, setCurrentIndex] = useState(safeStart);
   const [sessionDone, setSessionDone] = useState(0);
   const [praise, setPraise] = useState<Praise | null>(null);
 
   const letter = LETTERS[currentIndex];
-  const nextIndex = getNextLetterIndex(currentIndex, LETTERS.length);
+  const nextIndex = getNextLetterIndex(currentIndex, letterCount);
   const nextLetter = LETTERS[nextIndex];
   const masteryCount = practicedLetters[letter.gu] ?? 0;
 
@@ -44,7 +46,7 @@ export function LetterPracticeRunner({
 
   const progressPct = Math.min(
     100,
-    Math.max(4, Math.round(((currentIndex + 0.35) / LETTERS.length) * 100))
+    Math.max(4, Math.round(((currentIndex + 0.35) / letterCount) * 100))
   );
 
   return (
@@ -81,7 +83,7 @@ export function LetterPracticeRunner({
         </div>
 
         <span className="shrink-0 rounded-full bg-[#fff4d6] px-2.5 py-1 text-xs font-bold text-[#d97d00]">
-          {currentIndex + 1}/{LETTERS.length}
+          {currentIndex + 1}/{letterCount}
         </span>
       </div>
 

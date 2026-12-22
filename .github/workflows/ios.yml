@@ -1,0 +1,372 @@
+name: iOS
+
+on:
+  push:
+    branches:
+      - main
+      - "cursor/**"
+    tags:
+      - "testflight-*"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: Archive a signed Release build and upload it to App Store Connect / TestFlight
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: Simulator build and screenshots
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            native/package-lock.json
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -switch /Applications/Xcode.app
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build static web app
+        run: npm run build
+
+      - name: Install native dependencies
+        working-directory: native
+        run: npm ci
+
+      - name: Copy bundled web assets and sync iOS
+        working-directory: native
+        env:
+          MORLI_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          npm run copy-web
+          npx cap sync ios
+          npm run icons
+          npm run apply-ios-config
+
+      - name: Confirm voice clips are inside the native project
+        run: |
+          clips=$(find native/ios/App/App/public/voice/gu -name '*.mp3' | wc -l | tr -d ' ')
+          echo "Bundled voice clips: $clips"
+          test "$clips" -ge 384
+          test -f native/ios/App/App/public/index.html
+
+      - name: Build for iOS Simulator
+        working-directory: native/ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Locate simulator app
+        id: app
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" -name 'App.app' -maxdepth 2 | head -n 1)
+          if [[ -z "$APP_PATH" ]]; then
+            echo "Simulator .app was not produced" >&2
+            exit 1
+          fi
+          echo "path=$APP_PATH" >> "$GITHUB_OUTPUT"
+          echo "Built $APP_PATH"
+
+      - name: Capture App Store screenshots
+        env:
+          MORLI_APP_PATH: ${{ steps.app.outputs.path }}
+        run: |
+          chmod +x native/scripts/capture-screenshots.sh
+          mkdir -p native/screenshots
+
+          pick_udid() {
+            local pattern="$1"
+            xcrun simctl list devices available | python3 -c '
+          import re, sys
+          pattern = sys.argv[1]
+          for line in sys.stdin:
+              match = re.search(r"^\s+(.+) \(([A-F0-9-]{36})\)", line)
+              if match and re.search(pattern, match.group(1)):
+                  print(match.group(2))
+                  break
+          ' "$pattern"
+          }
+
+          IPHONE_UDID=$(pick_udid 'iPhone 1[6-9] Pro Max|iPhone 16 Pro Max|iPhone 17 Pro Max')
+          if [[ -z "$IPHONE_UDID" ]]; then
+            IPHONE_UDID=$(pick_udid 'iPhone.*Pro Max')
+          fi
+          IPAD_UDID=$(pick_udid 'iPad Pro 13-inch')
+          if [[ -z "$IPAD_UDID" ]]; then
+            IPAD_UDID=$(pick_udid 'iPad Pro')
+          fi
+
+          echo "iPhone simulator: ${IPHONE_UDID:-none}"
+          echo "iPad simulator: ${IPAD_UDID:-none}"
+          test -n "$IPHONE_UDID"
+          test -n "$IPAD_UDID"
+
+          native/scripts/capture-screenshots.sh "$IPHONE_UDID" native/screenshots iphone-6.9
+          xcrun simctl shutdown "$IPHONE_UDID" || true
+          native/scripts/capture-screenshots.sh "$IPAD_UDID" native/screenshots ipad-13
+
+          python3 -m venv "$RUNNER_TEMP/morli-venv"
+          "$RUNNER_TEMP/morli-venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/morli-venv/bin/python" - <<'PY'
+          from pathlib import Path
+          import hashlib
+          from PIL import Image, ImageChops, ImageStat
+
+          shots = Path("native/screenshots")
+          names = ("01-welcome", "02-lesson", "03-tracing", "04-story", "05-game", "06-paywall")
+          for prefix in ("iphone-6.9", "ipad-13"):
+              hashes = []
+              frames = []
+              for name in names:
+                  path = shots / f"{prefix}-{name}.png"
+                  data = path.read_bytes()
+                  hashes.append(hashlib.md5(data).hexdigest())
+                  image = Image.open(path).convert("RGB")
+                  pixels = list(image.getdata())
+                  white = sum(1 for r, g, b in pixels if r > 245 and g > 245 and b > 245) / len(pixels)
+                  if white > 0.96:
+                      raise SystemExit(f"{path.name} looks blank ({white:.3f} near-white pixels)")
+                  frames.append(image)
+              if len(set(hashes)) < 6:
+                  raise SystemExit(f"{prefix} screenshots did not change across the tour: {hashes}")
+              for index in range(1, len(frames)):
+                  diff = ImageChops.difference(frames[index - 1], frames[index])
+                  mean = sum(ImageStat.Stat(diff).mean) / 3
+                  if mean < 2:
+                      raise SystemExit(
+                          f"{prefix} {names[index - 1]} and {names[index]} are nearly the same frame (mean diff {mean:.2f})"
+                      )
+          print("Screenshot tour produced distinct frames for iPhone and iPad.")
+          PY
+
+      - name: Upload screenshot artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: morli-app-store-screenshots
+          path: native/screenshots/*.png
+          if-no-files-found: warn
+
+  release:
+    name: Signed archive and TestFlight upload
+    if: startsWith(github.ref, 'refs/tags/testflight-') || (github.event_name == 'workflow_dispatch' && inputs.upload_to_testflight)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Confirm App Store Connect secrets exist
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing repository secret: $name" >&2
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Add the four secrets, then re-run this workflow with workflow_dispatch." >&2
+            exit 1
+          fi
+          echo "All required App Store Connect secrets are present."
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            native/package-lock.json
+
+      - name: Select Xcode
+        run: |
+          # App Store Connect rejects uploads built with the iOS 18 SDK. Xcode 26.3 is installed on macos-15.
+          sudo xcode-select -switch /Applications/Xcode_26.3.app
+          xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build static web app
+        env:
+          # Family TestFlight build: all units open, paywall hidden. Omit this flag to restore the paywall.
+          MORLI_UNLOCK_ALL: "1"
+        run: npm run build
+
+      - name: Install native dependencies
+        working-directory: native
+        run: npm ci
+
+      - name: Copy bundled web assets and sync iOS
+        working-directory: native
+        env:
+          MORLI_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          npm run copy-web
+          npx cap sync ios
+          npm run icons
+          npm run apply-ios-config
+
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY_DIR="$RUNNER_TEMP/private_keys"
+          mkdir -p "$KEY_DIR"
+          KEY_PATH="$KEY_DIR/AuthKey_${ASC_KEY_ID}.p8"
+          export KEY_PATH
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          raw = os.environ["ASC_KEY_P8"].replace("\\n", "\n").strip() + "\n"
+          path = Path(os.environ["KEY_PATH"])
+          path.write_text(raw)
+          path.chmod(0o600)
+          PY
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+          echo "API_PRIVATE_KEYS_DIR=$KEY_DIR" >> "$GITHUB_ENV"
+
+      - name: Create manual distribution signing assets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/morli-venv"
+          "$RUNNER_TEMP/morli-venv/bin/pip" install --quiet PyJWT cryptography
+          "$RUNNER_TEMP/morli-venv/bin/python" native/scripts/manual-sign.py
+
+      - name: Archive signed Release build
+        working-directory: native/ios/App
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          security unlock-keychain -p "$MORLI_KEYCHAIN_PASSWORD" "$MORLI_KEYCHAIN_PATH"
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Morli.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$MORLI_PROFILE_UUID" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $MORLI_KEYCHAIN_PATH" \
+            archive
+
+      - name: Export App Store IPA
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          team = os.environ["APPLE_TEAM_ID"]
+          profile = os.environ["MORLI_PROFILE_UUID"]
+          Path(os.environ["RUNNER_TEMP"] + "/ExportOptions.plist").write_text(
+              "\n".join([
+                  '<?xml version="1.0" encoding="UTF-8"?>',
+                  '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+                  '<plist version="1.0">',
+                  "<dict>",
+                  "  <key>method</key>",
+                  "  <string>app-store-connect</string>",
+                  "  <key>signingStyle</key>",
+                  "  <string>manual</string>",
+                  "  <key>signingCertificate</key>",
+                  "  <string>Apple Distribution</string>",
+                  "  <key>teamID</key>",
+                  f"  <string>{team}</string>",
+                  "  <key>provisioningProfiles</key>",
+                  "  <dict>",
+                  "    <key>com.nikhilpatel.morli</key>",
+                  f"    <string>{profile}</string>",
+                  "  </dict>",
+                  "  <key>uploadSymbols</key>",
+                  "  <true/>",
+                  "</dict>",
+                  "</plist>",
+                  "",
+              ])
+          )
+          PY
+          security unlock-keychain -p "$MORLI_KEYCHAIN_PASSWORD" "$MORLI_KEYCHAIN_PATH"
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/Morli.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Upload to App Store Connect / TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          IPA=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)
+          if [[ -z "$IPA" ]]; then
+            echo "No IPA was exported." >&2
+            exit 1
+          fi
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Set export compliance and report TestFlight status
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MORLI_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/morli-venv"
+          "$RUNNER_TEMP/morli-venv/bin/pip" install --quiet PyJWT cryptography
+          "$RUNNER_TEMP/morli-venv/bin/python" native/scripts/testflight-status.py
+
+      - name: Remove signing files
+        if: always()
+        run: |
+          if [[ -n "${MORLI_KEYCHAIN_PATH:-}" ]]; then
+            security delete-keychain "$MORLI_KEYCHAIN_PATH" >/dev/null 2>&1 || true
+          fi
+          rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/morli-signing"
