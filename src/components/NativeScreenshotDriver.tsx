@@ -68,16 +68,20 @@ async function runScreenshotTour() {
   mark("story");
   await sleep(6000);
 
-  const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
-  closeStory?.click();
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
+    closeStory?.click();
+    await sleep(400);
+    if (!document.querySelector('[data-testid="story-runner"]')) break;
+  }
   await waitFor('[data-testid="nav-games"]');
   click('[data-testid="nav-games"]');
-  await waitFor('[data-testid="play-balloon-pop"]');
+  await waitFor('[data-testid="play-balloon-pop"]', 15000);
   click('[data-testid="play-balloon-pop"]');
-  await waitFor('[data-testid="arcade-runner-balloon-pop"]');
+  await waitFor('[data-testid="arcade-runner-balloon-pop"]', 15000);
   await sleep(2000);
   mark("game");
-  await sleep(6000);
+  await sleep(8000);
 
   const exitGame = document.querySelector('[data-testid="arcade-exit-btn"]') as HTMLElement | null;
   exitGame?.click();

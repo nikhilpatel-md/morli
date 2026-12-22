@@ -29,9 +29,9 @@ sleep 12
 xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-03-tracing.png"
 sleep 12
 xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-04-story.png"
-sleep 12
+sleep 16
 xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-05-game.png"
-sleep 20
+sleep 22
 xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-06-paywall.png"
 
 for name in 01-welcome 02-lesson 03-tracing 04-story 05-game 06-paywall; do
