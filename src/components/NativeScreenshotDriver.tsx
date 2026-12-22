@@ -44,9 +44,9 @@ async function runScreenshotTour() {
   await sleep(400);
   click('[data-testid="path-start-node"]');
   await waitFor('[data-testid="exit-lesson-btn"]');
-  await sleep(800);
+  await sleep(2000);
   mark("lesson");
-  await sleep(2200);
+  await sleep(6000);
 
   click('[data-testid="exit-lesson-btn"]');
   await waitFor('[data-testid="nav-letters"]');
@@ -54,9 +54,9 @@ async function runScreenshotTour() {
   await waitFor('[data-testid="continue-letters-btn"]');
   click('[data-testid="continue-letters-btn"]');
   await waitFor('[data-testid="letter-practice-session"]');
-  await sleep(800);
+  await sleep(2000);
   mark("tracing");
-  await sleep(2200);
+  await sleep(6000);
 
   click('[data-testid="letter-session-exit"]');
   await waitFor('[data-testid="nav-stories"]');
@@ -64,9 +64,9 @@ async function runScreenshotTour() {
   await waitFor('[data-testid="story-card-story-u1"]');
   click('[data-testid="story-card-story-u1"]');
   await waitFor('[data-testid="story-runner"]');
-  await sleep(800);
+  await sleep(2000);
   mark("story");
-  await sleep(2200);
+  await sleep(6000);
 
   const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
   closeStory?.click();
@@ -75,9 +75,9 @@ async function runScreenshotTour() {
   await waitFor('[data-testid="play-balloon-pop"]');
   click('[data-testid="play-balloon-pop"]');
   await waitFor('[data-testid="arcade-runner-balloon-pop"]');
-  await sleep(800);
+  await sleep(2000);
   mark("game");
-  await sleep(2200);
+  await sleep(6000);
 
   const exitGame = document.querySelector('[data-testid="arcade-exit-btn"]') as HTMLElement | null;
   exitGame?.click();
@@ -103,9 +103,9 @@ async function runScreenshotTour() {
   }
   click('[data-testid="native-parent-gate-submit"]');
   await waitFor('[data-testid="unlock-paywall"]');
-  await sleep(800);
+  await sleep(2000);
   mark("paywall");
-  await sleep(2200);
+  await sleep(8000);
   mark("done");
 }
 
