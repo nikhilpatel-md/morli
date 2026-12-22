@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D4E5F6A71FED79650016851F /* MorliBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F6A61FED79650016851F /* MorliBridgeViewController.swift */; };
 		C3D4E5F61FED79650016851F /* MorliScreenshotsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F51FED79650016851F /* MorliScreenshotsPlugin.swift */; };
 		B2C3D4E51FED79650016851F /* MorliStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */; };
 		B2C3D4E71FED79650016851F /* Morli.storekit in Resources */ = {isa = PBXBuildFile; fileRef = B2C3D4E61FED79650016851F /* Morli.storekit */; };
@@ -24,6 +25,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		D4E5F6A61FED79650016851F /* MorliBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorliBridgeViewController.swift; sourceTree = "<group>"; };
 		C3D4E5F51FED79650016851F /* MorliScreenshotsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorliScreenshotsPlugin.swift; sourceTree = "<group>"; };
 		B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorliStorePlugin.swift; sourceTree = "<group>"; };
 		B2C3D4E61FED79650016851F /* Morli.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Morli.storekit; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */,
 				C3D4E5F51FED79650016851F /* MorliScreenshotsPlugin.swift */,
+				D4E5F6A61FED79650016851F /* MorliBridgeViewController.swift */,
 				B2C3D4E61FED79650016851F /* Morli.storekit */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -183,6 +186,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				B2C3D4E51FED79650016851F /* MorliStorePlugin.swift in Sources */,
 				C3D4E5F61FED79650016851F /* MorliScreenshotsPlugin.swift in Sources */,
+				D4E5F6A71FED79650016851F /* MorliBridgeViewController.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

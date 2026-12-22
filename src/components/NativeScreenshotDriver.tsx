@@ -130,11 +130,22 @@ export function NativeScreenshotDriver() {
       };
     }).Capacitor;
 
-    void cap?.Plugins?.MorliScreenshots?.isEnabled?.()
-      .then((result) => {
-        if (result?.enabled) void runScreenshotTour();
-      })
-      .catch(() => undefined);
+    const startFromNativeFlag = async () => {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        try {
+          const result = await cap?.Plugins?.MorliScreenshots?.isEnabled?.();
+          if (result?.enabled) {
+            void runScreenshotTour();
+            return;
+          }
+          if (result && result.enabled === false) return;
+        } catch {
+          // Plugin may not be ready on the first ticks after launch.
+        }
+        await sleep(250);
+      }
+    };
+    void startFromNativeFlag();
 
     startIfRequested();
     cap?.Plugins?.App?.addListener?.("appUrlOpen", (data) => startIfRequested(data.url));

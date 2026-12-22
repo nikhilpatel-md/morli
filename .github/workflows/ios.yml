@@ -133,6 +133,20 @@ jobs:
           xcrun simctl shutdown "$IPHONE_UDID" || true
           native/scripts/capture-screenshots.sh "$IPAD_UDID" native/screenshots ipad-13
 
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          shots = Path("native/screenshots")
+          for prefix in ("iphone-6.9", "ipad-13"):
+              hashes = []
+              for name in ("01-welcome", "02-lesson", "03-tracing", "04-story", "05-game", "06-paywall"):
+                  path = shots / f"{prefix}-{name}.png"
+                  hashes.append(hashlib.md5(path.read_bytes()).hexdigest())
+              if len(set(hashes)) < 6:
+                  raise SystemExit(f"{prefix} screenshots did not change across the tour: {hashes}")
+          print("Screenshot tour produced distinct frames for iPhone and iPad.")
+          PY
+
       - name: Upload screenshot artifacts
         uses: actions/upload-artifact@v4
         with:
