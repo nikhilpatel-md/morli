@@ -43,3 +43,17 @@ The release job is manual (`workflow_dispatch`) and needs these repository secre
 Create the API key in App Store Connect → Users and Access → Integrations → App Store Connect API, with App Manager access. Register the bundle ID `com.nikhilpatel.morli` in the Apple Developer portal before the first signed upload.
 
 The workflow never prints secret values.
+
+## In-app purchase
+
+Product ID: `com.nikhilpatel.morli.unlockall` in [`app-config.json`](./app-config.json).
+
+To test in the simulator:
+
+1. Open `native/ios/App/App.xcodeproj` in Xcode.
+2. Confirm the App scheme uses `Morli.storekit`.
+3. Run on an iPhone or iPad simulator.
+4. Finish Unit 1 or tap a locked Unit 2 lesson, then **Ask a grown-up**.
+5. Solve the math gate, then buy **Unlock all of Morli** or tap **Restore Purchases**.
+
+Family Sharing is enabled on the StoreKit configuration product.

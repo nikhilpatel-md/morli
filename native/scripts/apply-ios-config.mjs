@@ -35,6 +35,51 @@ if (!pbx.includes("PrivacyInfo.xcprivacy")) {
   );
 }
 
+if (!pbx.includes("MorliStorePlugin.swift")) {
+  pbx = pbx.replace(
+    "/* Begin PBXBuildFile section */",
+    `/* Begin PBXBuildFile section */
+		B2C3D4E51FED79650016851F /* MorliStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */; };
+		B2C3D4E71FED79650016851F /* Morli.storekit in Resources */ = {isa = PBXBuildFile; fileRef = B2C3D4E61FED79650016851F /* Morli.storekit */; };
+		B2C3D4E91FED79650016851F /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2C3D4E81FED79650016851F /* StoreKit.framework */; };`
+  );
+  pbx = pbx.replace(
+    "/* Begin PBXFileReference section */",
+    `/* Begin PBXFileReference section */
+		B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorliStorePlugin.swift; sourceTree = "<group>"; };
+		B2C3D4E61FED79650016851F /* Morli.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Morli.storekit; sourceTree = "<group>"; };
+		B2C3D4E81FED79650016851F /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };`
+  );
+  pbx = pbx.replace(
+    "				504EC3071FED79650016851F /* AppDelegate.swift */,",
+    "				504EC3071FED79650016851F /* AppDelegate.swift */,\n				B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */,\n				B2C3D4E61FED79650016851F /* Morli.storekit */,"
+  );
+  pbx = pbx.replace(
+    "				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,",
+    "				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,\n				B2C3D4E51FED79650016851F /* MorliStorePlugin.swift in Sources */,"
+  );
+  pbx = pbx.replace(
+    "				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,",
+    "				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,\n				B2C3D4E71FED79650016851F /* Morli.storekit in Resources */,"
+  );
+  pbx = pbx.replace(
+    "				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,",
+    "				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,\n				B2C3D4E91FED79650016851F /* StoreKit.framework in Frameworks */,"
+  );
+}
+
+if (!pbx.includes("com.apple.InAppPurchase")) {
+  pbx = pbx.replace(
+    "						ProvisioningStyle = Automatic;",
+    `						ProvisioningStyle = Automatic;
+						SystemCapabilities = {
+							com.apple.InAppPurchase = {
+								enabled = 1;
+							};
+						};`
+  );
+}
+
 writeFileSync(pbxPath, pbx);
 
 let plist = readFileSync(plistPath, "utf8");

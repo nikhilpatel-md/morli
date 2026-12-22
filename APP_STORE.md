@@ -2,10 +2,23 @@
 
 Draft listing and review answers for the iPhone/iPad app. Bundle ID: `com.nikhilpatel.morli`. Version `1.0`. Build number comes from the GitHub Actions run number.
 
+Seller name and copyright are placeholders until the planned move from an individual Apple Developer account to a new LLC before public launch:
+
+- Seller name: `SELLER_NAME_PLACEHOLDER` (`native/app-config.json`)
+- Copyright: `COPYRIGHT_PLACEHOLDER` (`native/app-config.json`)
+
+Do not publish the listing with the individual seller name if the LLC transfer will happen first.
+
 ## Before the first upload
 
-1. In [Apple Developer Identifiers](https://developer.apple.com/account/resources/identifiers/list), register App ID `com.nikhilpatel.morli` with no extra capabilities required.
+1. In [Apple Developer Identifiers](https://developer.apple.com/account/resources/identifiers/list), register App ID `com.nikhilpatel.morli` and enable the In-App Purchase capability.
 2. In App Store Connect, create the app **Morli** with that bundle ID, platform iOS, and SKU `morli-ios`.
+3. Create a non-consumable in-app purchase:
+   - Product ID: `com.nikhilpatel.morli.unlockall`
+   - Reference name: Unlock all of Morli
+   - Price: $4.99
+   - Family Sharing: on
+   - Display name: Unlock all of Morli
 3. Add GitHub repository secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`.
 4. Merge the CORS update so `https://localhost` (the Capacitor origin) can call `https://morli.netlify.app/.netlify/functions/accounts`. Then confirm Netlify has deployed.
 5. Confirm the privacy page is live at [https://morli.netlify.app/privacy](https://morli.netlify.app/privacy).
@@ -39,6 +52,8 @@ What parents get:
 - Permanent account deletion inside the app
 - No ads, no third-party analytics, and no tracking
 
+Morli is a free download. Unit 1 is fully free. A grown-up can unlock the rest of the app with one purchase, Unlock all of Morli, including Family Sharing and Restore Purchases.
+
 Morli is designed for families who want a calm, ad-free way to share Gujarati with young children.
 
 **Keywords:** Gujarati,kids,letters,trace,learn,peacock,alphabet,story,offline,family
@@ -49,7 +64,7 @@ Morli is designed for families who want a calm, ad-free way to share Gujarati wi
 
 **Marketing URL:** https://morli.netlify.app
 
-**Copyright:** 2026 Nikhil Patel
+**Copyright:** COPYRIGHT_PLACEHOLDER
 
 **Primary category:** Education
 
@@ -119,8 +134,18 @@ Kids Category notes:
 - In the iOS app, Free Account and Sign In also sit behind that gate
 - Say It! microphone use is on-device only; the purpose string is in Info.plist
 - Account deletion is inside Parent Guide after the grown-up check
+- The purchase screen is behind the same grown-up math gate
+- Restore Purchases is on the unlock screen
+- Locked units show a gentle lock and do not interrupt lessons
 
-Demo: tap **Try it now, no account**, add a child, then open the first lesson.
+Demo: tap **Try it now, no account**, add a child, then open the first lesson. To review the purchase, tap a locked Unit 2 lesson, choose Ask a grown-up, solve the math check, then use the StoreKit sandbox or the included `Morli.storekit` file.
+
+## How to test the purchase
+
+1. Create `com.nikhilpatel.morli.unlockall` in App Store Connect as a $4.99 non-consumable with Family Sharing.
+2. For simulator testing, open the Xcode project and run with `Morli.storekit`.
+3. For TestFlight, use a Sandbox Apple ID.
+4. Unlock path: locked unit → Ask a grown-up → math gate → Unlock for $4.99, or Restore Purchases.
 
 ## Rejection risks to watch
 
@@ -132,3 +157,5 @@ Demo: tap **Try it now, no account**, add a child, then open the first lesson.
 - **CORS / accounts:** native origin is `https://localhost`. The accounts function must allow that origin, and Netlify must be redeployed after merge.
 - **Sign in with Apple:** not required here because the app has its own optional parent email login and a full no-account mode. If Apple later treats the parent account as a third-party login, revisit 4.8.
 - **Parent panel still says Morli v6.1** in one heading. Harmless, but slightly stale versus web v6.2.
+- **In-app purchase metadata:** create the product and a sandbox tester before review. The paywall shows StoreKit’s localized price when the product loads.
+- **Seller transfer:** keep `SELLER_NAME_PLACEHOLDER` and `COPYRIGHT_PLACEHOLDER` until the LLC account is the seller of record.

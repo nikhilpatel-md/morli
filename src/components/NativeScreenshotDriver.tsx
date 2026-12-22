@@ -78,6 +78,34 @@ async function runScreenshotTour() {
   await sleep(800);
   mark("game");
   await sleep(2200);
+
+  const exitGame = document.querySelector('[data-testid="arcade-exit-btn"]') as HTMLElement | null;
+  exitGame?.click();
+  await waitFor('[data-testid="nav-learn"]');
+  click('[data-testid="nav-learn"]');
+  await sleep(400);
+  const lockedBadge = Array.from(document.querySelectorAll("div")).find((node) =>
+    (node.textContent ?? "").includes("Locked")
+  );
+  lockedBadge?.closest("section")?.querySelector("button")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const unit2 = document.querySelector('[data-testid="path-node-u2-1"]') as HTMLElement | null;
+  unit2?.click();
+  await waitFor('[data-testid="gentle-lock-card"]');
+  click('[data-testid="gentle-lock-ask-btn"]');
+  const question = await waitFor<HTMLElement>('[data-testid="native-parent-gate-question"]');
+  const match = question?.textContent?.match(/(\d+)\s*×\s*(\d+)/);
+  const answer = match ? String(Number(match[1]) * Number(match[2])) : "";
+  const input = document.querySelector('[data-testid="native-parent-gate-input"]') as HTMLInputElement | null;
+  if (input && answer) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(input, answer);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  click('[data-testid="native-parent-gate-submit"]');
+  await waitFor('[data-testid="unlock-paywall"]');
+  await sleep(800);
+  mark("paywall");
+  await sleep(2200);
   mark("done");
 }
 

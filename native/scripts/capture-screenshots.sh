@@ -11,7 +11,7 @@ BUNDLE_ID="com.nikhilpatel.morli"
 
 mkdir -p "$OUT"
 xcrun simctl boot "$UDID" >/dev/null 2>&1 || true
-xcrun simctl bootstatus "$UDID" -b
+timeout 180 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 xcrun simctl privacy "$UDID" grant microphone "$BUNDLE_ID" >/dev/null 2>&1 || true
 xcrun simctl install "$UDID" "$APP_PATH"
@@ -59,5 +59,6 @@ shot_after_mark_or_delay lesson 10 "${PREFIX}-02-lesson.png"
 shot_after_mark_or_delay tracing 10 "${PREFIX}-03-tracing.png"
 shot_after_mark_or_delay story 10 "${PREFIX}-04-story.png"
 shot_after_mark_or_delay game 10 "${PREFIX}-05-game.png"
+shot_after_mark_or_delay paywall 16 "${PREFIX}-06-paywall.png"
 
 ls -la "$OUT"

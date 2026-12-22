@@ -2,5 +2,10 @@
   "appId": "com.nikhilpatel.morli",
   "appName": "Morli",
   "version": "1.0",
-  "backgroundColor": "#FFF6E8"
+  "backgroundColor": "#FFF6E8",
+  "unlockProductId": "com.nikhilpatel.morli.unlockall",
+  "unlockPriceUsd": "4.99",
+  "appStoreUrl": "https://apps.apple.com/app/idAPP_STORE_ID_PLACEHOLDER",
+  "sellerName": "SELLER_NAME_PLACEHOLDER",
+  "copyright": "COPYRIGHT_PLACEHOLDER"
 }
