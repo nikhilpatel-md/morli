@@ -121,11 +121,22 @@ export function NativeScreenshotDriver() {
       }
     };
 
-    startIfRequested();
-
     const cap = (window as Window & {
-      Capacitor?: { Plugins?: { App?: { addListener?: (event: string, cb: (data: { url: string }) => void) => void } } };
+      Capacitor?: {
+        Plugins?: {
+          App?: { addListener?: (event: string, cb: (data: { url: string }) => void) => void };
+          MorliScreenshots?: { isEnabled?: () => Promise<{ enabled: boolean }> };
+        };
+      };
     }).Capacitor;
+
+    void cap?.Plugins?.MorliScreenshots?.isEnabled?.()
+      .then((result) => {
+        if (result?.enabled) void runScreenshotTour();
+      })
+      .catch(() => undefined);
+
+    startIfRequested();
     cap?.Plugins?.App?.addListener?.("appUrlOpen", (data) => startIfRequested(data.url));
   }, []);
 

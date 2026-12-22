@@ -19,9 +19,9 @@ xcrun simctl launch "$UDID" "$BUNDLE_ID"
 sleep 6
 xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-01-welcome.png"
 
-# The in-app tour holds each screen long enough for a timed capture.
-# WKWebView console logs are not reliable through simctl on CI.
-xcrun simctl openurl "$UDID" "morli://screenshots"
+# Relaunch with a process argument so iOS does not show the "Open in Morli?" URL prompt.
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+xcrun simctl launch "$UDID" "$BUNDLE_ID" -MorliScreenshots
 
 sleep 14
 xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-02-lesson.png"

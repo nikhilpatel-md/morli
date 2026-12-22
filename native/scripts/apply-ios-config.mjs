@@ -35,6 +35,27 @@ if (!pbx.includes("PrivacyInfo.xcprivacy")) {
   );
 }
 
+if (!pbx.includes("MorliScreenshotsPlugin.swift")) {
+  pbx = pbx.replace(
+    "/* Begin PBXBuildFile section */",
+    `/* Begin PBXBuildFile section */
+		C3D4E5F61FED79650016851F /* MorliScreenshotsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F51FED79650016851F /* MorliScreenshotsPlugin.swift */; };`
+  );
+  pbx = pbx.replace(
+    "/* Begin PBXFileReference section */",
+    `/* Begin PBXFileReference section */
+		C3D4E5F51FED79650016851F /* MorliScreenshotsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorliScreenshotsPlugin.swift; sourceTree = "<group>"; };`
+  );
+  pbx = pbx.replace(
+    "				B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */,",
+    "				B2C3D4E41FED79650016851F /* MorliStorePlugin.swift */,\n				C3D4E5F51FED79650016851F /* MorliScreenshotsPlugin.swift */,"
+  );
+  pbx = pbx.replace(
+    "				B2C3D4E51FED79650016851F /* MorliStorePlugin.swift in Sources */,",
+    "				B2C3D4E51FED79650016851F /* MorliStorePlugin.swift in Sources */,\n				C3D4E5F61FED79650016851F /* MorliScreenshotsPlugin.swift in Sources */,"
+  );
+}
+
 if (!pbx.includes("MorliStorePlugin.swift")) {
   pbx = pbx.replace(
     "/* Begin PBXBuildFile section */",
