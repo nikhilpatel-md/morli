@@ -218,8 +218,10 @@ jobs:
 
       - name: Select Xcode
         run: |
-          sudo xcode-select -switch /Applications/Xcode.app
+          # App Store Connect rejects uploads built with the iOS 18 SDK. Xcode 26.3 is installed on macos-15.
+          sudo xcode-select -switch /Applications/Xcode_26.3.app
           xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos
 
       - name: Install web dependencies
         run: npm ci
