@@ -7,6 +7,7 @@ import { isYoungTrack, type KidId, type KidProgress, type TeachItem } from "@/co
 import { cn } from "@/lib/cn";
 import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { getDueReviewIds, getTrackedReviewIds } from "@/lib/progress";
+import { reviewChoices, taughtReviewPool } from "@/lib/review";
 import { saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { AudioPair, useAutoSpeak } from "./Speak";
@@ -27,6 +28,11 @@ export function ReviewRunner({
 
   const [sessionIds, setSessionIds] = useState<string[] | null>(null);
   const [idx, setIdx] = useState(0);
+  // Snapshot of taught items, so the choices stay put while answers update progress.
+  const [pool, setPool] = useState<TeachItem[]>([]);
+  const [firstRound, setFirstRound] = useState(0);
+  const [seed, setSeed] = useState(0);
+  const isRetry = idx >= firstRound;
   const [feedback, setFeedback] = useState<"right" | "wrong" | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [doneCount, setDoneCount] = useState(0);
@@ -43,18 +49,15 @@ export function ReviewRunner({
 
   const choices = useMemo(() => {
     if (!currentItem) return [];
-    const pool = Object.values(ITEM_BY_ID).filter((it) => it.id !== currentItem.id);
-    const distractors = [
-      pool[(idx * 7 + 3) % pool.length],
-      pool[(idx * 13 + 11) % pool.length],
-    ];
-    const all = [currentItem, ...distractors];
-    const rot = idx % 3;
-    return [...all.slice(rot), ...all.slice(0, rot)];
-  }, [currentItem, idx]);
+    return reviewChoices(currentItem, pool, seed + idx);
+  }, [currentItem, idx, pool, seed]);
 
   function startSession(ids: string[]) {
-    setSessionIds(ids.slice(0, 8));
+    const session = ids.slice(0, 8);
+    setSessionIds(session);
+    setFirstRound(session.length);
+    setPool(taughtReviewPool(progress));
+    setSeed(Math.floor(Math.random() * 1_000_000));
     setIdx(0);
     setFeedback(null);
     setPickedId(null);
@@ -104,11 +107,14 @@ export function ReviewRunner({
           <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#ddf2ff] bg-[#f7fbff] p-4 text-center">
             {isYoungTrack(kidId) ? (
               <>
-                <div className="text-sm font-bold text-soft">Listen &amp; tap the match:</div>
+                <div className="text-sm font-bold text-soft">
+                  {isRetry ? "One more try! Listen & tap the match:" : "Listen & tap the match:"}
+                </div>
                 <AudioPair text={itemSpoken(currentItem)} />
               </>
             ) : (
               <>
+                {isRetry && <div className="text-sm font-bold text-soft">One more try!</div>}
                 <div className="gu text-4xl font-bold text-ink">{currentItem.gu}</div>
                 <AudioPair text={itemSpoken(currentItem)} compact />
               </>
@@ -135,11 +141,14 @@ export function ReviewRunner({
                     if (isCorrect) {
                       setFeedback("right");
                       setDoneCount((c) => c + 1);
-                      onSpacedHit(currentItem.id, true);
+                      // A second-chance win stays due tomorrow instead of jumping ahead in the schedule.
+                      if (!isRetry) onSpacedHit(currentItem.id, true);
                       setReviewPraise(celebrateCorrect());
                     } else {
                       setFeedback("wrong");
                       onSpacedHit(currentItem.id, false);
+                      // Missed words come back once at the end of the session.
+                      if (!isRetry) setSessionIds((ids) => (ids ? [...ids, currentItem.id] : ids));
                       void saySlow(itemSpoken(currentItem));
                     }
                   }}
