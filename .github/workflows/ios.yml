@@ -133,17 +133,36 @@ jobs:
           xcrun simctl shutdown "$IPHONE_UDID" || true
           native/scripts/capture-screenshots.sh "$IPAD_UDID" native/screenshots ipad-13
 
+          python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
+          from PIL import Image, ImageChops, ImageStat
+
           shots = Path("native/screenshots")
+          names = ("01-welcome", "02-lesson", "03-tracing", "04-story", "05-game", "06-paywall")
           for prefix in ("iphone-6.9", "ipad-13"):
               hashes = []
-              for name in ("01-welcome", "02-lesson", "03-tracing", "04-story", "05-game", "06-paywall"):
+              frames = []
+              for name in names:
                   path = shots / f"{prefix}-{name}.png"
-                  hashes.append(hashlib.md5(path.read_bytes()).hexdigest())
+                  data = path.read_bytes()
+                  hashes.append(hashlib.md5(data).hexdigest())
+                  image = Image.open(path).convert("RGB")
+                  pixels = list(image.getdata())
+                  white = sum(1 for r, g, b in pixels if r > 245 and g > 245 and b > 245) / len(pixels)
+                  if white > 0.96:
+                      raise SystemExit(f"{path.name} looks blank ({white:.3f} near-white pixels)")
+                  frames.append(image)
               if len(set(hashes)) < 6:
                   raise SystemExit(f"{prefix} screenshots did not change across the tour: {hashes}")
+              for index in range(1, len(frames)):
+                  diff = ImageChops.difference(frames[index - 1], frames[index])
+                  mean = sum(ImageStat.Stat(diff).mean) / 3
+                  if mean < 2:
+                      raise SystemExit(
+                          f"{prefix} {names[index - 1]} and {names[index]} are nearly the same frame (mean diff {mean:.2f})"
+                      )
           print("Screenshot tour produced distinct frames for iPhone and iPad.")
           PY
 

@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { isNativeMorliApp } from "@/lib/native-app";
 
+let tourStarted = false;
+
 function sleep(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
@@ -26,18 +28,32 @@ function click(selector: string) {
 async function mark(step: string) {
   console.log(`MORLI_SHOT:${step}`);
   const cap = (window as Window & {
-    Capacitor?: { Plugins?: { MorliScreenshots?: { mark?: (opts: { step: string }) => Promise<unknown> } } };
+    Capacitor?: { Plugins?: { MorliScreenshots?: { mark?: (opts: { step: string }) => Promise<{ acked?: boolean }> } } };
   }).Capacitor;
-  try {
-    await cap?.Plugins?.MorliScreenshots?.mark?.({ step });
-  } catch {
-    // CI can still fall back to the timed capture if the marker is unavailable.
+  const result = await cap?.Plugins?.MorliScreenshots?.mark?.({ step });
+  if (result && result.acked === false) {
+    throw new Error(`Screenshot capture did not acknowledge ${step}`);
   }
 }
 
+async function requireScreen(selector: string, step: string) {
+  const node = await waitFor(selector, 15000);
+  if (!node) {
+    await mark(`failed-${step}`);
+    throw new Error(`Screenshot tour never reached ${step}`);
+  }
+  await sleep(800);
+  await mark(step);
+}
+
 async function runScreenshotTour() {
+  const welcome = await waitFor('[data-testid="welcome-try-local"]', 20000);
+  if (!welcome) {
+    await mark("failed-welcome");
+    return;
+  }
+  await sleep(800);
   await mark("welcome");
-  await sleep(1200);
 
   click('[data-testid="welcome-try-local"]');
   const nameInput = await waitFor<HTMLInputElement>('[data-testid="child-name-input"]');
@@ -51,30 +67,21 @@ async function runScreenshotTour() {
   await waitFor('[data-testid="path-start-node"]');
   await sleep(400);
   click('[data-testid="path-start-node"]');
-  await waitFor('[data-testid="exit-lesson-btn"]');
-  await sleep(2000);
-  await mark("lesson");
-  await sleep(10000);
+  await requireScreen('[data-testid="exit-lesson-btn"]', "lesson");
 
   click('[data-testid="exit-lesson-btn"]');
   await waitFor('[data-testid="nav-letters"]');
   click('[data-testid="nav-letters"]');
   await waitFor('[data-testid="continue-letters-btn"]');
   click('[data-testid="continue-letters-btn"]');
-  await waitFor('[data-testid="letter-practice-session"]');
-  await sleep(2000);
-  await mark("tracing");
-  await sleep(10000);
+  await requireScreen('[data-testid="letter-practice-session"]', "tracing");
 
   click('[data-testid="letter-session-exit"]');
   await waitFor('[data-testid="nav-stories"]');
   click('[data-testid="nav-stories"]');
   await waitFor('[data-testid="story-card-story-u1"]');
   click('[data-testid="story-card-story-u1"]');
-  await waitFor('[data-testid="story-runner"]');
-  await sleep(2000);
-  await mark("story");
-  await sleep(10000);
+  await requireScreen('[data-testid="story-runner"]', "story");
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
@@ -86,10 +93,7 @@ async function runScreenshotTour() {
   click('[data-testid="nav-games"]');
   await waitFor('[data-testid="play-balloon-pop"]', 15000);
   click('[data-testid="play-balloon-pop"]');
-  await waitFor('[data-testid="arcade-runner-balloon-pop"]', 15000);
-  await sleep(2000);
-  await mark("game");
-  await sleep(10000);
+  await requireScreen('[data-testid="arcade-runner-balloon-pop"]', "game");
 
   const exitGame = document.querySelector('[data-testid="arcade-exit-btn"]') as HTMLElement | null;
   exitGame?.click();
@@ -114,11 +118,16 @@ async function runScreenshotTour() {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }
   click('[data-testid="native-parent-gate-submit"]');
-  await waitFor('[data-testid="unlock-paywall"]');
-  await sleep(2000);
-  await mark("paywall");
-  await sleep(10000);
+  await requireScreen('[data-testid="unlock-paywall"]', "paywall");
   await mark("done");
+}
+
+function startTourOnce() {
+  if (tourStarted) return;
+  tourStarted = true;
+  void runScreenshotTour().catch((error) => {
+    console.error(error);
+  });
 }
 
 /** Native-only tour used by CI to land on App Store screenshot screens. */
@@ -129,7 +138,7 @@ export function NativeScreenshotDriver() {
     const startIfRequested = (url?: string) => {
       const href = url ?? window.location.href;
       if (href.includes("screenshots") || window.location.search.includes("screenshots=1")) {
-        void runScreenshotTour();
+        startTourOnce();
       }
     };
 
@@ -147,7 +156,7 @@ export function NativeScreenshotDriver() {
         try {
           const result = await cap?.Plugins?.MorliScreenshots?.isEnabled?.();
           if (result?.enabled) {
-            void runScreenshotTour();
+            startTourOnce();
             return;
           }
           if (result && result.enabled === false) return;
