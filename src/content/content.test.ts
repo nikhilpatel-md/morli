@@ -43,9 +43,12 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("(a) 6-level curriculum structure & taught-before-quizzed invariant", () => {
-  test("has 6 units (0 through 5) and 36 Letters-First structured lessons", () => {
+  test("has 6 units (0 through 5) and 37 Letters-First structured lessons", () => {
     expect(LEVELS.map((l) => l.id)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(ALL_LESSONS.length).toBe(36);
+    expect(ALL_LESSONS.length).toBe(37);
+    const joined = ALL_LESSONS.findIndex((l) => l.id === "u4-7");
+    expect(ALL_LESSONS[joined].items.map((i) => i.gu)).toEqual(["ક્ષ", "જ્ઞ", "શિક્ષક", "દ્રાક્ષ", "જ્ઞાન"]);
+    expect(ALL_LESSONS[joined + 1].id).toBe("u4-6");
     expect(LEVELS[0].title).toBe("First Vowels");
     expect(ALL_LESSONS[0].id).toBe("u1-1");
     expect(ALL_LESSONS[0].items.map((i) => i.gu)).toEqual(["અ", "આ"]);

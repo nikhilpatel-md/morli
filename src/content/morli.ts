@@ -119,7 +119,7 @@ export const LETTERS: LetterInfo[] = [
   LT("હ", "ha", "h sound", "consonant", { gu: "હસ", latin: "has", en: "smile", emoji: "😊" }),
   LT("ળ", "La (curl)", "curled-back L (special)", "special", { gu: "ફળ", latin: "fal", en: "fruit", emoji: "🍎" }),
   LT("ક્ષ", "ksha", "k + sh blend", "special", { gu: "અક્ષર", latin: "akshar", en: "letter", emoji: "🔤" }),
-  LT("જ્ઞ", "gnya", "g + nya blend", "special", { gu: "જ્ઞાન", latin: "gnyaan", en: "knowledge", emoji: "💡" }),
+  LT("જ્ઞ", "gya", "g + ya blend", "special", { gu: "જ્ઞાન", latin: "gyaan", en: "knowledge", emoji: "💡" }),
 ];
 
 export function letterSay(letter: string): string {

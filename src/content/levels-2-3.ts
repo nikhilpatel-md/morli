@@ -253,7 +253,7 @@ export const LEVEL_2: Level = {
 export const LEVEL_3: Level = {
   id: 3,
   title: "More Consonants & Nature",
-  subtitle: "પ through ળ + real 2 & 3-letter words",
+  subtitle: "પ through જ્ઞ + real 2 & 3-letter words",
   badge: "Unit 4",
   color: "#ce82ff",
   bgTint: "#f9f1ff",
@@ -474,16 +474,56 @@ export const LEVEL_3: Level = {
       ],
     },
     {
-      id: "u4-6",
+      id: "u4-7",
       levelId: 3,
       code: "4.6",
+      title: "ક્ષ & જ્ઞ",
+      subtitle: "Two letters joined into one: ksha & gya",
+      icon: "🍇",
+      traceChar: "ક્ષ",
+      reviewItemIds: ["c-lla", "c-ha"],
+      items: [
+        LT_ITEM(
+          "c-ksha",
+          "ક્ષ",
+          "ksha",
+          "k + sh joined",
+          "Say 'k' and 'sha' together, quickly: 'ksha'.",
+          { gu: "દ્રાક્ષ", latin: "draaksh", en: "grapes", emoji: "🍇" }
+        ),
+        LT_ITEM(
+          "c-gya",
+          "જ્ઞ",
+          "gya",
+          "g + ya joined",
+          "Two letters joined into one. Just say 'gya'.",
+          { gu: "જ્ઞાન", latin: "gyaan", en: "knowledge", emoji: "💡" }
+        ),
+        WORD_ITEM("w-shikshak", "શિક્ષક", "shikshak", "teacher", "🧑‍🏫", "Find ક્ષ in the middle: shik-shak!", "ક્ષ"),
+        WORD_ITEM("w-draaksh", "દ્રાક્ષ", "draaksh", "grapes", "🍇", "Hear ક્ષ at the very end: draaksh!", "ક્ષ"),
+        WORD_ITEM("w-gyaan", "જ્ઞાન", "gyaan", "knowledge", "💡", "Starts with જ્ઞ, then a long 'aa': gyaan!", "જ્ઞ"),
+      ],
+      dialogue: [
+        { speaker: "Morli", emoji: "🦚", gu: "ક્ષ અને જ્ઞ બોલો!", latin: "ksha ane gya bolo!", en: "Say ksha and gya!" },
+        { speaker: "Dev", emoji: "🥭", gu: "મને દ્રાક્ષ જોઈએ છે!", latin: "Mane draaksh joie chhe!", en: "I want grapes!" },
+        { speaker: "Maya", emoji: "🪁", gu: "આ શિક્ષક છે!", latin: "Aa shikshak chhe!", en: "This is a teacher!" },
+      ],
+      sentences: [
+        { promptEn: "Build: I want grapes", tiles: ["મને", "દ્રાક્ષ", "જોઈએ", "છે"], gu: "મને દ્રાક્ષ જોઈએ છે", latin: "mane draaksh joie chhe" },
+        { promptEn: "Build: This is a teacher", tiles: ["આ", "શિક્ષક", "છે"], gu: "આ શિક્ષક છે", latin: "aa shikshak chhe" },
+      ],
+    },
+    {
+      id: "u4-6",
+      levelId: 3,
+      code: "4.7",
       title: "Unit 4 Check",
-      subtitle: "Review પ through ળ + 2 & 3-letter words",
+      subtitle: "Review પ through જ્ઞ + 2 & 3-letter words",
       icon: "🏆",
       isCheck: true,
       traceChar: "પ",
       items: [],
-      reviewItemIds: ["c-pa", "c-pha", "c-ba", "c-bha", "c-ma", "c-ra", "c-la", "c-va", "c-sa", "c-ha", "w-ghar", "w-kamal"],
+      reviewItemIds: ["c-pa", "c-pha", "c-ba", "c-bha", "c-ma", "c-ra", "c-la", "c-va", "c-sa", "c-ha", "c-ksha", "c-gya", "w-ghar", "w-kamal"],
       dialogue: [
         { speaker: "Morli", emoji: "🦚", gu: "શાબાશ! બધા વ્યંજન આવડી ગયા!", latin: "Shabaash! Badhaa vyanjan aavdi gayaa!", en: "Well done! You learned all the consonants!" },
         { speaker: "Dev", emoji: "🥭", gu: "ઘર, બસ અને ફળ!", latin: "Ghar, bas ane fal!", en: "House, bus, and fruit!" },
