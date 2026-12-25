@@ -131,12 +131,15 @@ export function letterWithWordSay(letter: LetterInfo): string {
 }
 
 /** Every unique Gujarati string Morli speaks aloud (used by collect-phrases.ts and Chirp 3 HD voice build). */
+import { stickerSpokenLines } from "@/content/stickers";
+
 export function allSpoken(): string[] {
   const seen = new Set<string>();
   const add = (text: string | undefined) => {
     const clean = text?.trim();
     if (clean) seen.add(clean);
   };
+  for (const line of stickerSpokenLines()) add(line);
   add(CHEER.gu);
   for (const word of PRAISE_WORDS) add(word);
   for (const letter of LETTERS) {

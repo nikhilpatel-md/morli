@@ -1,6 +1,7 @@
 import { ALL_LESSONS, ITEM_BY_ID, LETTERS, LEVELS } from "@/content/morli";
 import { DEFAULT_EQUIPPED_SHOP, SHOP_ITEM_BY_ID } from "@/content/shop";
 import { localDateKey } from "@/content/missions";
+import { STICKERS, STICKER_BY_ID } from "@/content/stickers";
 import {
   isYoungTrack,
   type AccountSession,
@@ -85,6 +86,8 @@ export function emptyKidProgress(): KidProgress {
     equippedShop: { ...DEFAULT_EQUIPPED_SHOP },
     completedMissionDays: {},
     completedFestivals: {},
+    stickers: [],
+    stickerDays: {},
   };
 }
 
@@ -191,6 +194,17 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
     completedFestivals:
       raw.completedFestivals && typeof raw.completedFestivals === "object"
         ? raw.completedFestivals
+        : {},
+    stickers: Array.isArray(raw.stickers)
+      ? Array.from(new Set(raw.stickers.filter((id): id is string => typeof id === "string" && Boolean(STICKER_BY_ID[id]))))
+      : [],
+    stickerDays:
+      raw.stickerDays && typeof raw.stickerDays === "object"
+        ? Object.fromEntries(
+            Object.entries(raw.stickerDays).filter(
+              ([day, id]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && typeof id === "string" && (id === ALBUM_COMPLETE || Boolean(STICKER_BY_ID[id]))
+            )
+          )
         : {},
   };
 }
@@ -395,7 +409,17 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     equippedShop: b.equippedShop ?? a.equippedShop ?? { ...DEFAULT_EQUIPPED_SHOP },
     completedMissionDays,
     completedFestivals,
+    stickers: mergeStickers(a, b),
+    stickerDays: { ...(a.stickerDays ?? {}), ...(b.stickerDays ?? {}) },
   };
+}
+
+function mergeStickers(a: KidProgress, b: KidProgress): string[] {
+  const out: string[] = [];
+  for (const id of [...(a.stickers ?? []), ...(b.stickers ?? [])]) {
+    if (STICKER_BY_ID[id] && !out.includes(id)) out.push(id);
+  }
+  return out;
 }
 
 export function mergeChildLists(local: ChildProfile[], remote: ChildProfile[]): ChildProfile[] {
@@ -931,5 +955,47 @@ export function completeFestival(
       ...(progress.completedFestivals ?? {}),
       [festivalId]: ((progress.completedFestivals ?? {})[festivalId] ?? 0) + 1,
     },
+  };
+}
+
+// ===== v6.5 Sticker Album & daily goal =====
+
+export const ALBUM_COMPLETE = "album-complete";
+
+/** Sticker ids the child owns, ignoring unknown ids from newer versions. */
+export function getOwnedStickers(progress: KidProgress): string[] {
+  return (progress.stickers ?? []).filter((id) => Boolean(STICKER_BY_ID[id]));
+}
+
+/** The next sticker in album order, or null when the album is full. */
+export function getNextSticker(progress: KidProgress) {
+  const owned = new Set(getOwnedStickers(progress));
+  return STICKERS.find((s) => !owned.has(s.id)) ?? null;
+}
+
+/** True when today's daily goal (finish one learning activity) is done. */
+export function isDailyGoalDone(progress: KidProgress, now = Date.now()): boolean {
+  return Boolean(progress.stickerDays?.[localDateKey(now)]);
+}
+
+/** Sticker earned today, or null (none yet, or the album was already full). */
+export function getStickerEarnedToday(progress: KidProgress, now = Date.now()) {
+  const id = progress.stickerDays?.[localDateKey(now)];
+  return id && id !== ALBUM_COMPLETE ? STICKER_BY_ID[id] ?? null : null;
+}
+
+/**
+ * Marks today's daily goal done and awards the next album sticker, once per local day.
+ * Called when the child finishes a lesson, story, unit game, arcade game, festival, letter practice,
+ * or finishes a letter practice. Deterministic: always the next sticker in album order.
+ */
+export function recordDailyLearning(progress: KidProgress, now = Date.now()): KidProgress {
+  const today = localDateKey(now);
+  if (progress.stickerDays?.[today]) return progress;
+  const next = getNextSticker(progress);
+  return {
+    ...progress,
+    stickers: next ? [...getOwnedStickers(progress), next.id] : getOwnedStickers(progress),
+    stickerDays: { ...(progress.stickerDays ?? {}), [today]: next ? next.id : ALBUM_COMPLETE },
   };
 }

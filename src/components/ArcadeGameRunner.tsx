@@ -22,6 +22,7 @@ import { KiteCatchGame } from "./games/KiteCatchGame";
 import { MemoryFlipGame } from "./games/MemoryFlipGame";
 import { PeacockGardenGame } from "./games/PeacockGardenGame";
 import { WordRocketGame } from "./games/WordRocketGame";
+import { TomorrowTeaser } from "./StickerAlbum";
 import { Button } from "./ui/button";
 
 const CONFETTI_PIECES = Array.from({ length: 24 }).map((_, i) => ({
@@ -202,6 +203,9 @@ export function ArcadeGameRunner({
             >
               More Games
             </Button>
+          </div>
+          <div className="mt-4 w-full">
+            <TomorrowTeaser progress={progress} />
           </div>
         </div>
       </div>

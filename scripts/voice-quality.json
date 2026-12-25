@@ -20,6 +20,13 @@
   "bytes": 5132,
   "flags": []
  },
+ "10jtq4d": {
+  "text": "આંબો",
+  "duration": 0.912,
+  "peak_db": -5.2,
+  "bytes": 5708,
+  "flags": []
+ },
  "10kez93": {
   "text": "મોરલીનું સફરજન",
   "duration": 1.944,
@@ -38,6 +45,13 @@
   "text": "પુસ્તક",
   "duration": 0.744,
   "peak_db": -4.1,
+  "bytes": 4700,
+  "flags": []
+ },
+ "1187j67": {
+  "text": "કેળું",
+  "duration": 0.744,
+  "peak_db": -4.8,
   "bytes": 4700,
   "flags": []
  },
@@ -137,6 +151,13 @@
   "duration": 1.68,
   "peak_db": -1.3,
   "bytes": 10316,
+  "flags": []
+ },
+ "14p61vw": {
+  "text": "બિલાડી",
+  "duration": 1.128,
+  "peak_db": -5.3,
+  "bytes": 7004,
   "flags": []
  },
  "14vajqn": {
@@ -375,6 +396,13 @@
   "duration": 0.864,
   "peak_db": -3.6,
   "bytes": 5420,
+  "flags": []
+ },
+ "1b7ehue": {
+  "text": "હાથી",
+  "duration": 1.128,
+  "peak_db": -4.4,
+  "bytes": 7004,
   "flags": []
  },
  "1b91l07": {
@@ -1063,6 +1091,13 @@
   "bytes": 5276,
   "flags": []
  },
+ "1qi1ze4": {
+  "text": "ઘોડો",
+  "duration": 1.056,
+  "peak_db": -2.2,
+  "bytes": 6572,
+  "flags": []
+ },
  "1qjjvlp": {
   "text": "મ, ગ, ર — મગર!",
   "duration": 2.808,
@@ -1103,6 +1138,13 @@
   "duration": 1.104,
   "peak_db": -6.6,
   "bytes": 6860,
+  "flags": []
+ },
+ "1sagkc8": {
+  "text": "આખું આલ્બમ ભરાઈ ગયું!",
+  "duration": 2.016,
+  "peak_db": -1.4,
+  "bytes": 12332,
   "flags": []
  },
  "1sbru31": {
@@ -1518,6 +1560,13 @@
   "bytes": 9884,
   "flags": []
  },
+ "74ss4m": {
+  "text": "ઘંટ",
+  "duration": 0.888,
+  "peak_db": -4.5,
+  "bytes": 5564,
+  "flags": []
+ },
  "75p7z8": {
   "text": "ક્ષ અક્ષર",
   "duration": 1.56,
@@ -1714,6 +1763,13 @@
   "bytes": 5708,
   "flags": []
  },
+ "c37i0b": {
+  "text": "સસલું",
+  "duration": 1.08,
+  "peak_db": -4.2,
+  "bytes": 6716,
+  "flags": []
+ },
  "c5q4el": {
   "text": "મારો",
   "duration": 0.912,
@@ -1803,6 +1859,13 @@
   "duration": 1.488,
   "peak_db": -3.3,
   "bytes": 9164,
+  "flags": []
+ },
+ "db09pq": {
+  "text": "દાડમ",
+  "duration": 1.368,
+  "peak_db": -0.9,
+  "bytes": 8444,
   "flags": []
  },
  "dcoh3s": {
@@ -2020,6 +2083,13 @@
   "duration": 1.608,
   "peak_db": -3.9,
   "bytes": 9884,
+  "flags": []
+ },
+ "gx8qet": {
+  "text": "નવું સ્ટીકર મળ્યું!",
+  "duration": 1.56,
+  "peak_db": -4.0,
+  "bytes": 9596,
   "flags": []
  },
  "h2jnin": {
@@ -2615,6 +2685,13 @@
   "duration": 0.888,
   "peak_db": -6.3,
   "bytes": 5564,
+  "flags": []
+ },
+ "w5s8cr": {
+  "text": "કાલે ફરી મળીએ!",
+  "duration": 1.44,
+  "peak_db": -2.7,
+  "bytes": 8876,
   "flags": []
  },
  "wc2lyc": {

@@ -283,4 +283,8 @@ export type KidProgress = {
   completedMissionDays?: Record<string, string>;
   /** Completed Festival Events mapped by festivalId -> play count (#17) */
   completedFestivals?: Record<string, number>;
+  /** v6.5 Sticker Album: earned sticker ids, in the order they were earned */
+  stickers?: string[];
+  /** v6.5 Sticker Album: local YYYY-MM-DD -> sticker id earned that day ("album-complete" once the album is full) */
+  stickerDays?: Record<string, string>;
 };

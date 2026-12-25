@@ -25,6 +25,7 @@ import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { getLatinMode, getNextLessonAfter } from "@/lib/progress";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
+import { TomorrowTeaser } from "./StickerAlbum";
 import { ProgressiveTrace } from "./ProgressiveTrace";
 import { AudioPair, LatinText, useAutoSpeak } from "./Speak";
 import { SpeakCompare } from "./SpeakCompare";
@@ -257,6 +258,8 @@ export function LessonRunner({
             </div>
           </div>
         </div>
+
+        <TomorrowTeaser progress={progress} />
 
         <div className="flex w-full flex-col gap-3 pt-2">
           {nextLesson && onNextLesson && (

@@ -2,11 +2,12 @@
 
 import { Check, Sparkles, Turtle, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isYoungTrack, type KidId, type Story, type StoryLine, type StoryWordToken } from "@/content/types";
+import { isYoungTrack, type KidId, type KidProgress, type Story, type StoryLine, type StoryWordToken } from "@/content/types";
 import { cn } from "@/lib/cn";
 import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
+import { TomorrowTeaser } from "./StickerAlbum";
 import { SpeakCompare } from "./SpeakCompare";
 import { PraiseBadge } from "./PraiseBadge";
 import { Button } from "./ui/button";
@@ -29,12 +30,14 @@ export function StoryRunner({
   story,
   kidId,
   featherStyle,
+  progress,
   onExit,
   onComplete,
 }: {
   story: Story;
   kidId: KidId;
   featherStyle?: string;
+  progress?: KidProgress;
   onExit: () => void;
   onComplete: () => void;
 }) {
@@ -163,6 +166,7 @@ export function StoryRunner({
             Story Badge 🏅
           </span>
         </div>
+        {progress && <TomorrowTeaser progress={progress} />}
         <Button onClick={onExit} className="mt-2 w-full max-w-sm uppercase tracking-wider" data-testid="story-done-btn">
           Continue
         </Button>

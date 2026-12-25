@@ -8,11 +8,12 @@ import {
   getUnitBuilderTasks,
 } from "@/content/stories";
 import { itemSpoken } from "@/content/morli";
-import { isYoungTrack, type KidId, type TeachItem, type UnitGameMeta } from "@/content/types";
+import { isYoungTrack, type KidId, type KidProgress, type TeachItem, type UnitGameMeta } from "@/content/types";
 import { cn } from "@/lib/cn";
 import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
+import { TomorrowTeaser } from "./StickerAlbum";
 import { PraiseBadge } from "./PraiseBadge";
 import { Button } from "./ui/button";
 
@@ -37,11 +38,13 @@ const BUBBLE_COLORS = [
 export function UnitGameRunner({
   game,
   kidId,
+  progress,
   onExit,
   onComplete,
 }: {
   game: UnitGameMeta;
   kidId: KidId;
+  progress?: KidProgress;
   onExit: () => void;
   onComplete: () => void;
 }) {
@@ -235,6 +238,7 @@ export function UnitGameRunner({
             Score {score} ⭐
           </span>
         </div>
+        {progress && <TomorrowTeaser progress={progress} />}
         <Button onClick={onExit} className="mt-2 w-full max-w-sm uppercase tracking-wider" data-testid="game-done-btn">
           Back to Path
         </Button>

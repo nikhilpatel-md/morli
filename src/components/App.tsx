@@ -70,6 +70,9 @@ import {
   recordArcadeGame,
   recordLetterPractice,
   recordSpacedReview,
+  recordDailyLearning,
+  getOwnedStickers,
+  getStickerEarnedToday,
   saveState,
   updateChildProfile,
   type StoredState,
@@ -83,6 +86,7 @@ import { ArcadeGameRunner } from "./ArcadeGameRunner";
 import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
 import { GemShopModal } from "./GemShopModal";
+import { DailyStickerCard, StickerAlbumModal, StickerCelebration } from "./StickerAlbum";
 import { LessonRunner } from "./LessonRunner";
 import { LetterPracticeRunner } from "./LetterPracticeRunner";
 import { Mascot } from "./Mascot";
@@ -155,6 +159,8 @@ export function App() {
   const [activeArcadeGameId, setActiveArcadeGameId] = useState<ArcadeGameId | null>(null);
   const [activeFestivalId, setActiveFestivalId] = useState<FestivalId | null>(null);
   const [showGemShop, setShowGemShop] = useState(false);
+  const [showStickerAlbum, setShowStickerAlbum] = useState(false);
+  const [celebrateStickerId, setCelebrateStickerId] = useState<string | null>(null);
   const [missionConfirmOpen, setMissionConfirmOpen] = useState(false);
   const [arcadePoolId, setArcadePoolId] = useState<ArcadePoolId>("learned");
   const [letterSessionStartIdx, setLetterSessionStartIdx] = useState<number | null>(null);
@@ -391,30 +397,33 @@ export function App() {
 
   function updateActiveProgress(updater: (prev: ChildProfile["progress"]) => ChildProfile["progress"]) {
     if (!activeChild) return;
-    setState((prev) =>
-      updateChildProfile(prev, activeChild.id, {
-        progress: updater(
-          prev.children.find((c) => c.id === activeChild.id)?.progress ?? emptyKidProgress()
-        ),
-      })
-    );
+    let earnedNow: string | null = null;
+    setState((prev) => {
+      const before = prev.children.find((c) => c.id === activeChild.id)?.progress ?? emptyKidProgress();
+      const after = updater(before);
+      if (getOwnedStickers(after).length > getOwnedStickers(before).length) {
+        earnedNow = getStickerEarnedToday(after)?.id ?? null;
+      }
+      return updateChildProfile(prev, activeChild.id, { progress: after });
+    });
+    if (earnedNow) setCelebrateStickerId(earnedNow);
   }
 
   function handleSpacedHit(itemId: string, correct: boolean) {
-    updateActiveProgress((p) => ({
-      ...p,
-      spaced: recordSpacedReview(p.spaced, itemId, correct),
-    }));
+    updateActiveProgress((p) => {
+      // Review answers happen mid-lesson too, so the daily sticker is only awarded when an activity finishes.
+      return { ...p, spaced: recordSpacedReview(p.spaced, itemId, correct) };
+    });
   }
 
   function handleCompleteLesson(lessonId: string, stars: number) {
     const lesson = LESSON_BY_ID[lessonId];
     if (!lesson) return;
-    updateActiveProgress((p) => completeLesson(p, lesson, stars));
+    updateActiveProgress((p) => recordDailyLearning(completeLesson(p, lesson, stars)));
   }
 
   function handleCompleteStory(storyId: string) {
-    updateActiveProgress((p) => completeStory(p, storyId));
+    updateActiveProgress((p) => recordDailyLearning(completeStory(p, storyId)));
   }
 
   function handleBuyShopItem(itemId: string) {
@@ -431,20 +440,34 @@ export function App() {
   }
 
   function handleCompleteFestival(festivalId: FestivalId, rewardGems: number) {
-    updateActiveProgress((p) => completeFestival(p, festivalId, rewardGems));
+    updateActiveProgress((p) => recordDailyLearning(completeFestival(p, festivalId, rewardGems)));
   }
 
   function handleCompleteUnitGame(levelId: number) {
-    updateActiveProgress((p) => completeUnitGame(p, levelId));
+    updateActiveProgress((p) => recordDailyLearning(completeUnitGame(p, levelId)));
   }
 
   function handlePracticeLetter(letterGu: string) {
-    updateActiveProgress((p) => recordLetterPractice(p, letterGu));
+    updateActiveProgress((p) => recordDailyLearning(recordLetterPractice(p, letterGu)));
   }
 
   function handleCompleteArcadeGame(gameId: ArcadeGameId, score: number, stars: number) {
-    updateActiveProgress((p) => recordArcadeGame(p, gameId, score, stars));
+    updateActiveProgress((p) => recordDailyLearning(recordArcadeGame(p, gameId, score, stars)));
   }
+
+  const stickerCelebration =
+    celebrateStickerId && kidProgress ? (
+      <StickerCelebration
+        stickerId={celebrateStickerId}
+        progress={kidProgress}
+        featherStyle={getEquippedShop(kidProgress).feather}
+        onClose={() => setCelebrateStickerId(null)}
+        onOpenAlbum={() => {
+          setCelebrateStickerId(null);
+          setShowStickerAlbum(true);
+        }}
+      />
+    ) : null;
 
   // WELCOME / ACCOUNT GATE / CHILD PICKER
   if (!activeChild || !kidProgress) {
@@ -476,6 +499,7 @@ export function App() {
           onExit={() => setActiveArcadeGameId(null)}
           onComplete={(score, stars) => handleCompleteArcadeGame(activeArcadeGameId, score, stars)}
         />
+      {stickerCelebration}
       </main>
     );
   }
@@ -493,6 +517,7 @@ export function App() {
           onExit={() => setActiveFestivalId(null)}
           onComplete={() => handleCompleteFestival(festival.id, festival.rewardGems)}
         />
+      {stickerCelebration}
       </main>
     );
   }
@@ -507,9 +532,11 @@ export function App() {
           story={story}
           kidId={activeChild.track}
           featherStyle={getEquippedShop(kidProgress).feather}
+          progress={kidProgress}
           onExit={() => setActiveStoryId(null)}
           onComplete={() => handleCompleteStory(story.id)}
         />
+      {stickerCelebration}
       </main>
     );
   }
@@ -523,9 +550,11 @@ export function App() {
           key={game.id}
           game={game}
           kidId={activeChild.track}
+          progress={kidProgress}
           onExit={() => setActiveGameLevelId(null)}
           onComplete={() => handleCompleteUnitGame(game.levelId)}
         />
+      {stickerCelebration}
       </main>
     );
   }
@@ -545,6 +574,7 @@ export function App() {
           onNextLesson={(nextId) => setActiveLessonId(nextId)}
           onSpacedHit={handleSpacedHit}
         />
+      {stickerCelebration}
       </main>
     );
   }
@@ -559,6 +589,7 @@ export function App() {
           onPracticeLetter={handlePracticeLetter}
           onExit={() => setLetterSessionStartIdx(null)}
         />
+      {stickerCelebration}
       </main>
     );
   }
@@ -648,6 +679,16 @@ export function App() {
                 Gem Shop
               </button>
             </div>
+
+            {/* v6.5 Daily sticker goal + album */}
+            <DailyStickerCard
+              progress={kidProgress}
+              streakDays={kidProgress.streakDays}
+              onOpenAlbum={() => setShowStickerAlbum(true)}
+              onStart={() => {
+                if (recommended) setActiveLessonId(recommended.id);
+              }}
+            />
 
             {/* Today's Family Mission Card (#16) */}
             <div
@@ -1482,6 +1523,11 @@ export function App() {
       )}
 
       {showPrivacyModal && <PrivacyNoticeModal onClose={() => setShowPrivacyModal(false)} />}
+
+      {showStickerAlbum && (
+        <StickerAlbumModal progress={kidProgress} onClose={() => setShowStickerAlbum(false)} />
+      )}
+      {!showStickerAlbum && stickerCelebration}
 
       {showGemShop && (
         <GemShopModal
