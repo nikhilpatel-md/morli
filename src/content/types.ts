@@ -244,6 +244,9 @@ export type SpacedRecord = {
   lastReviewedAt: number;
 };
 
+/** v6.8 counts for one local day of Morli's daily quests */
+export type QuestDay = { day: string; learn: number; trace: number; play: number };
+
 export type KidProgress = {
   completedLessons: Record<string, number>;
   masteredLevels: Record<number, boolean>;
@@ -293,4 +296,10 @@ export type KidProgress = {
   certificatesSeen?: string[];
   /** v6.6 Certificates: longest streak reached, so streak certificates stay earned after a streak restarts */
   bestStreakDays?: number;
+  /** v6.8 Daily quests: today's counts */
+  questToday?: QuestDay | null;
+  /** v6.8 Daily quests: local YYYY-MM-DD of every day all three quests were done (one feather each) */
+  featherDays?: string[];
+  /** v6.8 Daily quests: how many feathers have already been celebrated */
+  feathersSeen?: number;
 };

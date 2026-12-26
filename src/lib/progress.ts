@@ -8,6 +8,7 @@ import {
   cleanSeen,
   mergeCertificates,
 } from "@/lib/certificates";
+import { hydrateQuests, mergeQuests } from "@/lib/quests";
 import {
   isYoungTrack,
   type AccountSession,
@@ -94,6 +95,9 @@ export function emptyKidProgress(): KidProgress {
     completedFestivals: {},
     stickers: [],
     stickerDays: {},
+    questToday: null,
+    featherDays: [],
+    feathersSeen: 0,
   };
 }
 
@@ -213,6 +217,7 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
           )
         : {},
     ...certificateFields(raw),
+    ...hydrateQuests(raw),
   };
 }
 
@@ -445,6 +450,7 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     completedFestivals,
     stickers: mergeStickers(a, b),
     stickerDays: { ...(a.stickerDays ?? {}), ...(b.stickerDays ?? {}) },
+    ...mergeQuests(a, b),
     certificates: mergeCertificates(a.certificates, b.certificates),
     certificatesSeen: Array.from(new Set([...(a.certificatesSeen ?? []), ...(b.certificatesSeen ?? [])])),
     bestStreakDays: Math.max(a.bestStreakDays ?? 0, b.bestStreakDays ?? 0, a.streakDays ?? 0, b.streakDays ?? 0),

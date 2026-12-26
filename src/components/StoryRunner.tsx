@@ -8,6 +8,7 @@ import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { TomorrowTeaser } from "./StickerAlbum";
+import { QuestStrip } from "./DailyQuests";
 import { ParentShareLink } from "./ShareMorli";
 import { SpeakCompare } from "./SpeakCompare";
 import { PraiseBadge } from "./PraiseBadge";
@@ -169,6 +170,7 @@ export function StoryRunner({
         </div>
         {progress && (
           <>
+            <QuestStrip progress={progress} />
             <TomorrowTeaser progress={progress} />
             <ParentShareLink />
           </>

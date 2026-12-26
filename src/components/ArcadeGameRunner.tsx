@@ -23,6 +23,7 @@ import { MemoryFlipGame } from "./games/MemoryFlipGame";
 import { PeacockGardenGame } from "./games/PeacockGardenGame";
 import { WordRocketGame } from "./games/WordRocketGame";
 import { TomorrowTeaser } from "./StickerAlbum";
+import { QuestStrip } from "./DailyQuests";
 import { ParentShareLink } from "./ShareMorli";
 import { Button } from "./ui/button";
 
@@ -206,6 +207,7 @@ export function ArcadeGameRunner({
             </Button>
           </div>
           <div className="mt-4 w-full">
+            <QuestStrip progress={progress} />
             <TomorrowTeaser progress={progress} />
         <ParentShareLink />
           </div>

@@ -26,6 +26,7 @@ import { getLatinMode, getNextLessonAfter } from "@/lib/progress";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { TomorrowTeaser } from "./StickerAlbum";
+import { QuestStrip } from "./DailyQuests";
 import { ParentShareLink } from "./ShareMorli";
 import { ProgressiveTrace } from "./ProgressiveTrace";
 import { AudioPair, LatinText, useAutoSpeak } from "./Speak";
@@ -260,7 +261,8 @@ export function LessonRunner({
           </div>
         </div>
 
-        <TomorrowTeaser progress={progress} />
+        <QuestStrip progress={progress} />
+            <TomorrowTeaser progress={progress} />
         <ParentShareLink />
 
         <div className="flex w-full flex-col gap-3 pt-2">

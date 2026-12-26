@@ -98,6 +98,8 @@ import { GemShopModal } from "./GemShopModal";
 import { DailyStickerCard, StickerAlbumModal, StickerCelebration } from "./StickerAlbum";
 import { CertificateCelebration, CertificatesCard, MyCertificatesModal } from "./Certificates";
 import { ShareMorliCard } from "./ShareMorli";
+import { DailyQuestsCard, FeatherCelebration } from "./DailyQuests";
+import { hasUnseenFeather, markFeathersSeen, recordQuest } from "@/lib/quests";
 import { awardCertificates, getUnseenCertificates, markCertificatesSeen } from "@/lib/certificates";
 import { LessonRunner } from "./LessonRunner";
 import { LetterPracticeRunner } from "./LetterPracticeRunner";
@@ -506,11 +508,11 @@ export function App() {
   function handleCompleteLesson(lessonId: string, stars: number) {
     const lesson = LESSON_BY_ID[lessonId];
     if (!lesson) return;
-    updateActiveProgress((p) => recordDailyLearning(completeLesson(p, lesson, stars)));
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(completeLesson(p, lesson, stars)), "learn"));
   }
 
   function handleCompleteStory(storyId: string) {
-    updateActiveProgress((p) => recordDailyLearning(completeStory(p, storyId)));
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(completeStory(p, storyId)), "learn"));
   }
 
   function handleBuyShopItem(itemId: string) {
@@ -527,26 +529,32 @@ export function App() {
   }
 
   function handleCompleteFestival(festivalId: FestivalId, rewardGems: number) {
-    updateActiveProgress((p) => recordDailyLearning(completeFestival(p, festivalId, rewardGems)));
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(completeFestival(p, festivalId, rewardGems)), "play"));
   }
 
   function handleCompleteUnitGame(levelId: number) {
-    updateActiveProgress((p) => recordDailyLearning(completeUnitGame(p, levelId)));
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(completeUnitGame(p, levelId)), "play"));
   }
 
   function handlePracticeLetter(letterGu: string) {
-    updateActiveProgress((p) => recordDailyLearning(recordLetterPractice(p, letterGu)));
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(recordLetterPractice(p, letterGu)), "trace"));
   }
 
   function handleCompleteArcadeGame(gameId: ArcadeGameId, score: number, stars: number) {
-    updateActiveProgress((p) => recordDailyLearning(recordArcadeGame(p, gameId, score, stars)));
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(recordArcadeGame(p, gameId, score, stars)), "play"));
   }
+
+  // v6.8: the third quest of the day wins a feather. Waits for the sticker celebration to close.
+  const featherCelebration =
+    kidProgress && !celebrateStickerId && hasUnseenFeather(kidProgress) ? (
+      <FeatherCelebration progress={kidProgress} onClose={() => updateActiveProgress(markFeathersSeen)} />
+    ) : null;
 
   // v6.6: gently celebrate a newly earned certificate once the sticker celebration (if any) is closed.
   const unseenCertificates = kidProgress ? getUnseenCertificates(kidProgress) : [];
   const nextCertificate = unseenCertificates[0] ?? null;
   const certificateCelebration =
-    nextCertificate && !celebrateStickerId && !showCertificates ? (
+    nextCertificate && !celebrateStickerId && !featherCelebration && !showCertificates ? (
       <CertificateCelebration
         def={nextCertificate}
         onClose={() => {
@@ -618,6 +626,7 @@ export function App() {
           onComplete={(score, stars) => handleCompleteArcadeGame(activeArcadeGameId, score, stars)}
         />
       {stickerCelebration}
+      {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
       </main>
@@ -638,6 +647,7 @@ export function App() {
           onComplete={() => handleCompleteFestival(festival.id, festival.rewardGems)}
         />
       {stickerCelebration}
+      {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
       </main>
@@ -659,6 +669,7 @@ export function App() {
           onComplete={() => handleCompleteStory(story.id)}
         />
       {stickerCelebration}
+      {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
       </main>
@@ -679,6 +690,7 @@ export function App() {
           onComplete={() => handleCompleteUnitGame(game.levelId)}
         />
       {stickerCelebration}
+      {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
       </main>
@@ -701,6 +713,7 @@ export function App() {
           onSpacedHit={handleSpacedHit}
         />
       {stickerCelebration}
+      {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
       </main>
@@ -718,6 +731,7 @@ export function App() {
           onExit={() => setLetterSessionStartIdx(null)}
         />
       {stickerCelebration}
+      {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
       </main>
@@ -817,6 +831,17 @@ export function App() {
               onOpenAlbum={() => setShowStickerAlbum(true)}
               onStart={() => {
                 if (recommended) setActiveLessonId(recommended.id);
+              }}
+            />
+
+            {/* v6.8 Three small quests a day fill Morli's feather fan */}
+            <DailyQuestsCard
+              progress={kidProgress}
+              onGo={(kind) => {
+                if (kind === "learn") setActiveLessonId(recommended.id);
+                else if (kind === "trace") setLetterSessionStartIdx(nextLetterIdx);
+                else setTab("games");
+                window.scrollTo(0, 0);
               }}
             />
 
@@ -1768,6 +1793,7 @@ export function App() {
       )}
       {certificatesModal}
       {!showStickerAlbum && stickerCelebration}
+      {!showStickerAlbum && !showCertificates && featherCelebration}
       {certificateCelebration}
 
       {showGemShop && (
