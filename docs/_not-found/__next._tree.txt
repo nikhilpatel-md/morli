@@ -1,4 +1,4 @@
 :HL["/morli/_next/static/chunks/0xw49ij3j01ap.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"7WE2kaUu-934UQaHM2kFy","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"4syNB7DeIi0PZ66DEgk9X","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

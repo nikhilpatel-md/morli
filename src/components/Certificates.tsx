@@ -415,7 +415,7 @@ export function CertificateCelebration({
             Later
           </Button>
           <Button onClick={onSee} className="flex-1 uppercase tracking-wider" data-testid="certificate-celebration-see">
-            <Share2 className="h-4 w-4" /> See it
+            <Award className="h-4 w-4" /> See it
           </Button>
         </div>
       </div>
