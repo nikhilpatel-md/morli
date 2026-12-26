@@ -3,6 +3,8 @@
 import { ShieldCheck, X } from "lucide-react";
 import { Button } from "./ui/button";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export function PrivacyNoticeModal({ onClose }: { onClose: () => void }) {
   return (
     <div
@@ -63,6 +65,15 @@ export function PrivacyNoticeModal({ onClose }: { onClose: () => void }) {
             </p>
           </div>
         </div>
+
+        {/* v6.7: full policy pages */}
+        <nav aria-label="Morli policies" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-extrabold text-[#1488c4]">
+          <a href={`${BASE}/parents/`} data-testid="privacy-modal-parents" className="hover:underline">For parents</a>
+          <span aria-hidden="true" className="text-soft">·</span>
+          <a href={`${BASE}/privacy/`} data-testid="privacy-modal-policy" className="hover:underline">Full privacy policy</a>
+          <span aria-hidden="true" className="text-soft">·</span>
+          <a href={`${BASE}/terms/`} data-testid="privacy-modal-terms" className="hover:underline">Terms</a>
+        </nav>
 
         <Button type="button" size="lg" onClick={onClose} className="w-full">
           Got it
