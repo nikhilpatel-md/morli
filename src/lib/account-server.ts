@@ -22,6 +22,8 @@ export interface StoredAccountRecord {
   resetCodeSalt?: string;
   resetCodeExpiresAt?: number;
   children: ChildProfile[];
+  /** v6.7: ids of child profiles a parent deleted from the cloud, so another device cannot sync them back. */
+  deletedChildIds?: string[];
   activeChildId: string | null;
   createdAt: number;
   updatedAt: number;
@@ -133,6 +135,8 @@ export function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) return false;
   if (origin === "https://nikhilpatel-md.github.io") return true;
   if (origin === "https://morli.netlify.app") return true;
+  // v6.7: morliapp.com is served by Netlify but calls this function on morli.netlify.app (cross-origin).
+  if (origin === "https://morliapp.com" || origin === "https://www.morliapp.com") return true;
   if (/^https:\/\/[a-z0-9-]+--morli\.netlify\.app$/.test(origin)) return true;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
   return false;
@@ -150,10 +154,12 @@ export function corsHeaders(origin: string | null): Record<string, string> {
   };
 }
 
-function sanitizeChildren(raw: unknown): ChildProfile[] {
+function sanitizeChildren(raw: unknown, deletedChildIds: string[] = []): ChildProfile[] {
   if (!Array.isArray(raw)) return [];
+  const deleted = new Set(deletedChildIds);
   return raw
     .slice(0, 12)
+    .filter((item) => !(item && typeof item === "object" && deleted.has((item as ChildProfile).id)))
     .filter(
       (item): item is ChildProfile =>
         Boolean(
@@ -163,6 +169,17 @@ function sanitizeChildren(raw: unknown): ChildProfile[] {
             typeof (item as ChildProfile).name === "string"
         )
     );
+}
+
+function visibleChildren(record: StoredAccountRecord): ChildProfile[] {
+  const deleted = new Set(record.deletedChildIds ?? []);
+  return (record.children ?? []).filter((c) => !deleted.has(c.id));
+}
+
+function visibleActive(record: StoredAccountRecord): string | null {
+  const children = visibleChildren(record);
+  if (record.activeChildId && children.some((c) => c.id === record.activeChildId)) return record.activeChildId;
+  return children[0]?.id ?? null;
 }
 
 async function sendResetEmail(
@@ -313,8 +330,9 @@ export async function handleAccountsRequest(
         ok: true,
         email: record.email,
         token,
-        children: record.children ?? [],
-        activeChildId: record.activeChildId ?? record.children?.[0]?.id ?? null,
+        children: visibleChildren(record),
+        activeChildId: visibleActive(record),
+        deletedChildIds: record.deletedChildIds ?? [],
         savedAt: record.updatedAt,
       },
       { status: 200, headers }
@@ -335,8 +353,9 @@ export async function handleAccountsRequest(
       {
         ok: true,
         email: record.email,
-        children: record.children ?? [],
-        activeChildId: record.activeChildId ?? record.children?.[0]?.id ?? null,
+        children: visibleChildren(record),
+        activeChildId: visibleActive(record),
+        deletedChildIds: record.deletedChildIds ?? [],
         savedAt: record.updatedAt,
       },
       { status: 200, headers }
@@ -353,9 +372,9 @@ export async function handleAccountsRequest(
     if (!record || (record.tokenVersion ?? 1) !== session.ver) {
       return Response.json({ ok: false, error: "Session expired. Please sign in again." }, { status: 401, headers });
     }
-    const children = sanitizeChildren(body.children);
+    const children = sanitizeChildren(body.children, record.deletedChildIds ?? []);
     const activeChildId =
-      typeof body.activeChildId === "string"
+      typeof body.activeChildId === "string" && children.some((c) => c.id === body.activeChildId)
         ? body.activeChildId
         : (children[0]?.id ?? null);
 
@@ -372,6 +391,7 @@ export async function handleAccountsRequest(
         savedAt: now,
         children: updated.children,
         activeChildId: updated.activeChildId,
+        deletedChildIds: updated.deletedChildIds ?? [],
       },
       { status: 200, headers }
     );
@@ -508,6 +528,31 @@ export async function handleAccountsRequest(
       updatedAt: now,
     });
     return Response.json({ ok: true, recoveryCode: nextRecoveryCode }, { status: 200, headers });
+  }
+
+  // v6.7: parent deletes one child profile from the cloud. Needs the signed-in parent's session token.
+  if (action === "delete_child") {
+    const session = verifySessionToken(body.token, secret, now);
+    if (!session) {
+      return Response.json({ ok: false, error: "Session expired. Please sign in again." }, { status: 401, headers });
+    }
+    const childId = typeof body.childId === "string" ? body.childId : "";
+    if (!childId) {
+      return Response.json({ ok: false, error: "Missing profile." }, { status: 400, headers });
+    }
+    const key = accountBlobKey(session.email);
+    const record = (await store.get(key, { type: "json" })) as StoredAccountRecord | null;
+    if (!record || (record.tokenVersion ?? 1) !== session.ver) {
+      return Response.json({ ok: false, error: "Session expired. Please sign in again." }, { status: 401, headers });
+    }
+    const deletedChildIds = Array.from(new Set([...(record.deletedChildIds ?? []), childId])).slice(-200);
+    const children = (record.children ?? []).filter((c) => c.id !== childId);
+    const activeChildId =
+      record.activeChildId && record.activeChildId !== childId && children.some((c) => c.id === record.activeChildId)
+        ? record.activeChildId
+        : (children[0]?.id ?? null);
+    await store.setJSON(key, { ...record, children, activeChildId, deletedChildIds, updatedAt: now });
+    return Response.json({ ok: true, deleted: true, childId, children, activeChildId, deletedChildIds }, { status: 200, headers });
   }
 
   if (action === "delete_account") {

@@ -1,0 +1,31 @@
+/* Morli legal and trust pages (v6.7). Plain static pages, no scripts, no tracking. */
+@font-face{font-family:"Fredoka Fallback";src:local("Fredoka")}
+*{box-sizing:border-box}
+body{margin:0;background:#fffaf2;color:#3c3c3c;font-family:Fredoka,"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6;font-size:17px}
+a{color:#1488c4}
+.top{background:#1e2a4a;color:#fff;padding:18px 16px}
+.top .wrap{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{color:#fff;text-decoration:none;font-weight:700;font-size:22px;display:flex;align-items:center;gap:8px}
+.top nav{display:flex;gap:14px;flex-wrap:wrap;font-size:15px}
+.top nav a{color:#d7ecff;text-decoration:none;font-weight:600}
+.top nav a[aria-current=page]{color:#fff;text-decoration:underline}
+main{max-width:760px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:30px;line-height:1.2;margin:6px 0 4px;color:#1e2a4a}
+.meta{color:#6b7280;font-size:14px;margin:0 0 18px}
+h2{font-size:21px;margin:28px 0 8px;color:#1e2a4a}
+h3{font-size:17px;margin:18px 0 6px}
+p,li{font-size:16px}
+ul{padding-left:22px}
+li{margin:4px 0}
+.card{background:#fff;border:2px solid #e9e2d6;border-radius:18px;padding:14px 18px;margin:14px 0}
+.card.green{background:#f6ffed;border-color:#d9f7be}
+.card.blue{background:#eef9ff;border-color:#bce8ff}
+.card.amber{background:#fff8eb;border-color:#ffe2c2}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:15px;margin:10px 0}
+th,td{border:1px solid #e5e7eb;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f3f4f6}
+.tablewrap{overflow-x:auto}
+.btn{display:inline-block;background:#58cc02;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:14px;box-shadow:0 3px 0 #46a302}
+footer{border-top:2px solid #e9e2d6;padding:18px 16px 28px;text-align:center;font-size:14px;color:#6b7280}
+footer a{margin:0 8px;font-weight:600}
+@media (max-width:600px){table,tbody,tr,td,th{display:block;width:100%}thead,tr:first-child th{display:none}tr{border:2px solid #e9e2d6;border-radius:14px;margin:0 0 10px;background:#fff;overflow:hidden}td{border:none;border-bottom:1px solid #f0ece4}td:first-child{font-weight:700;color:#1e2a4a}td:nth-child(2)::before{content:"Why: ";font-weight:700}td:nth-child(3)::before{content:"Where: ";font-weight:700}}

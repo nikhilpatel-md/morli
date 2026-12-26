@@ -1,6 +1,6 @@
 "use client";
 
-import {
+import { Download,
   BookHeart,
   BookOpen,
   Check,
@@ -41,7 +41,14 @@ import {
 } from "@/content/morli";
 import type { AccountSession, ArcadeGameId, ChildProfile, ChildTrack, GreetingId, LetterInfo } from "@/content/types";
 import type { ArcadePoolId } from "@/lib/arcade";
-import { deleteAccount, fetchAccountMe, rotateRecoveryCode, syncAccount } from "@/lib/accounts";
+import {
+  deleteAccount,
+  deleteCloudChild,
+  fetchAccountMe,
+  rotateRecoveryCode,
+  syncAccount,
+  withoutDeletedChildren,
+} from "@/lib/accounts";
 import { cn } from "@/lib/cn";
 import {
   addChildProfile,
@@ -66,6 +73,7 @@ import {
   levelCompletion,
   loadState,
   mergeChildLists,
+  removeChildProfile,
   nextRecommendedLesson,
   recordArcadeGame,
   recordLetterPractice,
@@ -81,6 +89,7 @@ import { precacheUnitClips, say, voice } from "@/lib/speech";
 import { generateParentChallenge, matchesChildNameForReset, verifyParentAnswer, type ParentMathChallenge } from "@/lib/parent-gate";
 import { AccountGate, ChildAccountSheet, GreetingPicker, type SyncStatus } from "./AccountGate";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
+import { SiteFooter } from "./SiteFooter";
 import { WordArt } from "./WordArt";
 import { ArcadeGameRunner } from "./ArcadeGameRunner";
 import { FestivalRunner } from "./FestivalRunner";
@@ -183,6 +192,12 @@ export function App() {
   const [rotatingCode, setRotatingCode] = useState(false);
   const [copiedRecovery, setCopiedRecovery] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  // v6.7: delete one profile (from the cloud when signed in, otherwise from this device)
+  const [profileDeleteId, setProfileDeleteId] = useState<string | null>(null);
+  const [profileDeleteInput, setProfileDeleteInput] = useState("");
+  const [profileDeleteBusy, setProfileDeleteBusy] = useState(false);
+  const [profileDeleteError, setProfileDeleteError] = useState<string | null>(null);
+  const [profileDeleteDone, setProfileDeleteDone] = useState<string | null>(null);
   const [showAccountSheet, setShowAccountSheet] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
   const syncTimerRef = useRef<number | null>(null);
@@ -201,7 +216,10 @@ export function App() {
         if (res.ok) {
           setState((prev) => {
             if (!prev.account) return prev;
-            const merged = mergeChildLists(prev.children, res.children);
+            const merged = withoutDeletedChildren(
+              mergeChildLists(prev.children, res.children),
+              res.deletedChildIds
+            );
             const activeChildId =
               prev.activeChildId && merged.some((c) => c.id === prev.activeChildId)
                 ? prev.activeChildId
@@ -261,6 +279,21 @@ export function App() {
         if (res.ok) {
           lastPushedRef.current = payloadKey;
           setSyncStatus("saved");
+          if (res.deletedChildIds && res.deletedChildIds.length > 0) {
+            const gone = new Set(res.deletedChildIds);
+            setState((prev) =>
+              prev.children.some((c) => gone.has(c.id))
+                ? {
+                    ...prev,
+                    children: prev.children.filter((c) => !gone.has(c.id)),
+                    activeChildId:
+                      prev.activeChildId && gone.has(prev.activeChildId)
+                        ? (prev.children.find((c) => !gone.has(c.id))?.id ?? null)
+                        : prev.activeChildId,
+                  }
+                : prev
+            );
+          }
         } else {
           setSyncStatus("offline");
         }
@@ -387,6 +420,55 @@ export function App() {
       activeChildId: activeChildId ?? (children.length === 1 ? children[0].id : null),
     }));
     setSyncStatus("saved");
+  }
+
+  // v6.7: parent downloads a copy of the family's saved profiles and progress (no password or sign-in token).
+  function handleDownloadData() {
+    const copy = {
+      app: "Morli",
+      exportedAt: new Date().toISOString(),
+      accountEmail: state.account?.email ?? null,
+      activeChildId: state.activeChildId,
+      greeting: state.greeting ?? null,
+      children: state.children,
+    };
+    const blob = new Blob([JSON.stringify(copy, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "morli-family-data.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // v6.7: delete one learner profile. Signed in: remove it from the cloud first (server keeps a marker so
+  // another device cannot sync it back), then from this device. Not signed in: remove it from this device.
+  async function handleDeleteProfile(childId: string) {
+    const child = state.children.find((c) => c.id === childId);
+    if (!child) return;
+    setProfileDeleteError(null);
+    setProfileDeleteBusy(true);
+    try {
+      if (state.account?.token) {
+        const res = await deleteCloudChild(state.account.token, childId);
+        if (!res.ok) {
+          setProfileDeleteError(res.error);
+          return;
+        }
+      }
+      setState((prev) => removeChildProfile(prev, childId));
+      setProfileDeleteDone(
+        state.account
+          ? `${child.name}'s profile was deleted from the cloud and this device.`
+          : `${child.name}'s profile was deleted from this device.`
+      );
+      setProfileDeleteId(null);
+      setProfileDeleteInput("");
+    } finally {
+      setProfileDeleteBusy(false);
+    }
   }
 
   function handleSignOut() {
@@ -1264,6 +1346,10 @@ export function App() {
             onSpacedHit={handleSpacedHit}
           />
         )}
+        {/* v6.7: links to For parents, Privacy, and Terms */}
+        <div className="pb-24">
+          <SiteFooter compact />
+        </div>
       </main>
 
       {/* Switch Child & Cloud Sync Sheet */}
@@ -1366,7 +1452,7 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-ink">Morli v6.6 · Parent Guide</h2>
+              <h2 className="text-lg font-extrabold text-ink">Morli v6.7 · Parent Guide</h2>
               <button
                 type="button"
                 onClick={() => setShowParents(false)}
@@ -1571,6 +1657,98 @@ export function App() {
               </div>
             )}
 
+            {/* v6.7: Privacy & data (download a copy, delete one profile) */}
+            <div
+              data-testid="parent-privacy-data"
+              className="flex flex-col gap-2.5 rounded-2xl border-2 border-[#d9f7be] bg-[#f6ffed] p-3.5"
+            >
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#2f6f02]">
+                <ShieldCheck className="h-4 w-4 shrink-0" />
+                <span>Privacy &amp; data</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[#2f6f02]">
+                {state.account
+                  ? `Signed in as ${state.account.email}. Profiles and progress are saved on this device and synced to your free cloud account.`
+                  : "No account. Profiles and progress are saved only on this device."}{" "}
+                Morli has no ads and never sells data.
+              </p>
+              {profileDeleteDone && (
+                <div data-testid="profile-delete-done" className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#2f6f02]">
+                  {profileDeleteDone}
+                </div>
+              )}
+              <button
+                type="button"
+                data-testid="download-data-btn"
+                onClick={handleDownloadData}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-[#b7e58f] bg-white py-2 text-xs font-extrabold text-[#2f6f02]"
+              >
+                <Download className="h-4 w-4" /> Download a copy of saved data
+              </button>
+              {state.children.map((c) =>
+                profileDeleteId === c.id ? (
+                  <div
+                    key={c.id}
+                    data-testid="profile-delete-confirm-box"
+                    className="flex flex-col gap-2 rounded-2xl border-2 border-[#ff8787] bg-[#fff0f0] p-3"
+                  >
+                    <div className="text-xs font-extrabold text-[#c92a2a]">
+                      {state.account
+                        ? `This permanently deletes ${c.name}'s profile and progress from your cloud account and this device. Type ${c.name} to confirm:`
+                        : `This permanently deletes ${c.name}'s profile and progress from this device. Type ${c.name} to confirm:`}
+                    </div>
+                    <input
+                      type="text"
+                      data-testid="profile-delete-input"
+                      value={profileDeleteInput}
+                      onChange={(e) => setProfileDeleteInput(e.target.value)}
+                      placeholder={c.name}
+                      className="w-full rounded-xl border-2 border-[#ffc1c1] bg-white px-3 py-2 text-sm font-bold text-ink outline-none focus:border-[#ff4b4b]"
+                    />
+                    {profileDeleteError && <div className="text-xs font-bold text-[#c92a2a]">{profileDeleteError}</div>}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="paper"
+                        size="md"
+                        onClick={() => {
+                          setProfileDeleteId(null);
+                          setProfileDeleteInput("");
+                          setProfileDeleteError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="md"
+                        data-testid="confirm-profile-delete-btn"
+                        disabled={profileDeleteBusy || !matchesChildNameForReset(c.name, profileDeleteInput)}
+                        onClick={() => void handleDeleteProfile(c.id)}
+                        className="bg-[#c92a2a] shadow-[0_3px_0_#9b1c1c] hover:bg-[#b02020]"
+                      >
+                        {profileDeleteBusy ? "Deleting..." : "Delete profile"}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-testid={`delete-profile-${c.id}`}
+                    onClick={() => {
+                      setProfileDeleteId(c.id);
+                      setProfileDeleteInput("");
+                      setProfileDeleteError(null);
+                      setProfileDeleteDone(null);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-[#ffd4d4] bg-white py-2 text-xs font-extrabold text-[#c92a2a]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {state.account ? `Delete ${c.name}'s profile from the cloud` : `Delete ${c.name}'s profile from this device`}
+                  </button>
+                )
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setShowPrivacyModal(true)}
@@ -1578,6 +1756,7 @@ export function App() {
             >
               <ShieldCheck className="h-3.5 w-3.5" /> Read Privacy Notice
             </button>
+            <SiteFooter compact />
           </div>
         </div>
       )}

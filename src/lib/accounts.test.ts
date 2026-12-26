@@ -334,3 +334,56 @@ describe("Cloud account backend (scrypt, HMAC tokens, CORS, register/login/sync/
     expect(loginAfterDel.status).toBe(401);
   });
 });
+
+describe("v6.7 privacy: delete one profile from the cloud, and morliapp.com CORS", () => {
+  const SECRET67 = "test-secret-v67";
+  const call = (store: BlobStoreLike, body: Record<string, unknown>) =>
+    handleAccountsRequest(
+      new Request("https://morli.netlify.app/.netlify/functions/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      store,
+      SECRET67,
+      1000
+    );
+
+  it("allows the morliapp.com origin", () => {
+    expect(isAllowedOrigin("https://morliapp.com")).toBe(true);
+    expect(isAllowedOrigin("https://www.morliapp.com")).toBe(true);
+    expect(corsHeaders("https://morliapp.com")["Access-Control-Allow-Origin"]).toBe("https://morliapp.com");
+    expect(isAllowedOrigin("https://morliapp.com.evil.example")).toBe(false);
+  });
+
+  it("deletes one child profile with the parent session, and keeps it deleted after another device syncs", async () => {
+    const store = makeMemoryStore();
+    const a = createChildProfile({ name: "Maya", age: 5, avatar: "🦚" });
+    const b = createChildProfile({ name: "Dev", age: 9, avatar: "🪁" });
+    const reg = (await (
+      await call(store, { action: "register", email: "p@example.com", password: "password123", parentConsent: true, children: [a, b], activeChildId: a.id })
+    ).json()) as { token: string };
+
+    const noAuth = await call(store, { action: "delete_child", token: "bad", childId: a.id });
+    expect(noAuth.status).toBe(401);
+
+    const del = await call(store, { action: "delete_child", token: reg.token, childId: a.id });
+    expect(del.status).toBe(200);
+    const delBody = (await del.json()) as { children: { id: string }[]; deletedChildIds: string[] };
+    expect(delBody.children.map((c) => c.id)).toEqual([b.id]);
+    expect(delBody.deletedChildIds).toContain(a.id);
+
+    // Another device still has Maya locally and syncs its old list.
+    const sync = (await (await call(store, { action: "sync", token: reg.token, children: [a, b], activeChildId: a.id })).json()) as {
+      children: { id: string }[];
+      activeChildId: string | null;
+      deletedChildIds: string[];
+    };
+    expect(sync.children.map((c) => c.id)).toEqual([b.id]);
+    expect(sync.activeChildId).toBe(b.id);
+    expect(sync.deletedChildIds).toContain(a.id);
+
+    const me = (await (await call(store, { action: "me", token: reg.token })).json()) as { children: { id: string }[] };
+    expect(me.children.map((c) => c.id)).toEqual([b.id]);
+  });
+});

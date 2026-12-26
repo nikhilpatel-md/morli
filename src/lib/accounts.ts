@@ -24,6 +24,7 @@ export type AuthSuccessResponse = {
   children: ChildProfile[];
   activeChildId: string | null;
   savedAt: number;
+  deletedChildIds?: string[];
 };
 
 export type SyncSuccessResponse = {
@@ -31,6 +32,16 @@ export type SyncSuccessResponse = {
   savedAt: number;
   children: ChildProfile[];
   activeChildId: string | null;
+  deletedChildIds?: string[];
+};
+
+export type DeleteChildResponse = {
+  ok: true;
+  deleted: true;
+  childId: string;
+  children: ChildProfile[];
+  activeChildId: string | null;
+  deletedChildIds?: string[];
 };
 
 export type RequestResetResponse = {
@@ -151,4 +162,23 @@ export async function deleteAccount(
     action: "delete_account",
     token,
   });
+}
+
+/** v6.7: remove one child profile from the signed-in parent's cloud account. */
+export async function deleteCloudChild(
+  token: string,
+  childId: string
+): Promise<DeleteChildResponse | AccountErrorResponse> {
+  return postAccounts<DeleteChildResponse>({
+    action: "delete_child",
+    token,
+    childId,
+  });
+}
+
+/** Drop profiles a parent deleted from the cloud on another device. */
+export function withoutDeletedChildren<T extends { id: string }>(children: T[], deletedChildIds?: string[]): T[] {
+  if (!deletedChildIds || deletedChildIds.length === 0) return children;
+  const deleted = new Set(deletedChildIds);
+  return children.filter((c) => !deleted.has(c.id));
 }

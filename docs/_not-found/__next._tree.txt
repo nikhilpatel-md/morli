@@ -1,4 +1,4 @@
-:HL["/morli/_next/static/chunks/20l9bgd1dnoa1.css","style"]
+:HL["/morli/_next/static/chunks/0xw49ij3j01ap.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"WI49LiQ6aW02uas8p40yE","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ZvHilYtCz_M9MdqYjRXRU","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

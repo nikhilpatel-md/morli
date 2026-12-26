@@ -38,6 +38,7 @@ import {
 import { say } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
+import { SiteFooter } from "./SiteFooter";
 import { Button } from "./ui/button";
 import { ShareMorliCard } from "./ShareMorli";
 import { WordArt } from "./WordArt";
@@ -874,6 +875,8 @@ export function AccountGate({
           </button>
         </div>
       )}
+
+      <SiteFooter />
 
       {showPrivacy && <PrivacyNoticeModal onClose={() => setShowPrivacy(false)} />}
     </main>
