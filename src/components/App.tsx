@@ -87,6 +87,9 @@ import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
 import { GemShopModal } from "./GemShopModal";
 import { DailyStickerCard, StickerAlbumModal, StickerCelebration } from "./StickerAlbum";
+import { CertificateCelebration, CertificatesCard, MyCertificatesModal } from "./Certificates";
+import { ShareMorliCard } from "./ShareMorli";
+import { awardCertificates, getUnseenCertificates, markCertificatesSeen } from "@/lib/certificates";
 import { LessonRunner } from "./LessonRunner";
 import { LetterPracticeRunner } from "./LetterPracticeRunner";
 import { Mascot } from "./Mascot";
@@ -161,6 +164,8 @@ export function App() {
   const [showGemShop, setShowGemShop] = useState(false);
   const [showStickerAlbum, setShowStickerAlbum] = useState(false);
   const [celebrateStickerId, setCelebrateStickerId] = useState<string | null>(null);
+  const [showCertificates, setShowCertificates] = useState(false);
+  const [certificateInitialId, setCertificateInitialId] = useState<string | null>(null);
   const [missionConfirmOpen, setMissionConfirmOpen] = useState(false);
   const [arcadePoolId, setArcadePoolId] = useState<ArcadePoolId>("learned");
   const [letterSessionStartIdx, setLetterSessionStartIdx] = useState<number | null>(null);
@@ -400,7 +405,7 @@ export function App() {
     let earnedNow: string | null = null;
     setState((prev) => {
       const before = prev.children.find((c) => c.id === activeChild.id)?.progress ?? emptyKidProgress();
-      const after = updater(before);
+      const after = awardCertificates(updater(before), { seen: false });
       if (getOwnedStickers(after).length > getOwnedStickers(before).length) {
         earnedNow = getStickerEarnedToday(after)?.id ?? null;
       }
@@ -455,6 +460,37 @@ export function App() {
     updateActiveProgress((p) => recordDailyLearning(recordArcadeGame(p, gameId, score, stars)));
   }
 
+  // v6.6: gently celebrate a newly earned certificate once the sticker celebration (if any) is closed.
+  const unseenCertificates = kidProgress ? getUnseenCertificates(kidProgress) : [];
+  const nextCertificate = unseenCertificates[0] ?? null;
+  const certificateCelebration =
+    nextCertificate && !celebrateStickerId && !showCertificates ? (
+      <CertificateCelebration
+        def={nextCertificate}
+        onClose={() => {
+          updateActiveProgress((p) => markCertificatesSeen(p, unseenCertificates.map((c) => c.id)));
+        }}
+        onSee={() => {
+          updateActiveProgress((p) => markCertificatesSeen(p, unseenCertificates.map((c) => c.id)));
+          setCertificateInitialId(nextCertificate.id);
+          setShowCertificates(true);
+        }}
+      />
+    ) : null;
+
+  const certificatesModal =
+    showCertificates && activeChild && kidProgress ? (
+      <MyCertificatesModal
+        progress={kidProgress}
+        childName={activeChild.name}
+        initialId={certificateInitialId}
+        onClose={() => {
+          setShowCertificates(false);
+          setCertificateInitialId(null);
+        }}
+      />
+    ) : null;
+
   const stickerCelebration =
     celebrateStickerId && kidProgress ? (
       <StickerCelebration
@@ -500,6 +536,8 @@ export function App() {
           onComplete={(score, stars) => handleCompleteArcadeGame(activeArcadeGameId, score, stars)}
         />
       {stickerCelebration}
+      {certificateCelebration}
+      {certificatesModal}
       </main>
     );
   }
@@ -518,6 +556,8 @@ export function App() {
           onComplete={() => handleCompleteFestival(festival.id, festival.rewardGems)}
         />
       {stickerCelebration}
+      {certificateCelebration}
+      {certificatesModal}
       </main>
     );
   }
@@ -537,6 +577,8 @@ export function App() {
           onComplete={() => handleCompleteStory(story.id)}
         />
       {stickerCelebration}
+      {certificateCelebration}
+      {certificatesModal}
       </main>
     );
   }
@@ -555,6 +597,8 @@ export function App() {
           onComplete={() => handleCompleteUnitGame(game.levelId)}
         />
       {stickerCelebration}
+      {certificateCelebration}
+      {certificatesModal}
       </main>
     );
   }
@@ -575,6 +619,8 @@ export function App() {
           onSpacedHit={handleSpacedHit}
         />
       {stickerCelebration}
+      {certificateCelebration}
+      {certificatesModal}
       </main>
     );
   }
@@ -590,6 +636,8 @@ export function App() {
           onExit={() => setLetterSessionStartIdx(null)}
         />
       {stickerCelebration}
+      {certificateCelebration}
+      {certificatesModal}
       </main>
     );
   }
@@ -687,6 +735,15 @@ export function App() {
               onOpenAlbum={() => setShowStickerAlbum(true)}
               onStart={() => {
                 if (recommended) setActiveLessonId(recommended.id);
+              }}
+            />
+
+            {/* v6.6 My certificates */}
+            <CertificatesCard
+              progress={kidProgress}
+              onOpen={() => {
+                setCertificateInitialId(null);
+                setShowCertificates(true);
               }}
             />
 
@@ -1309,7 +1366,7 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-ink">Morli v6.1 · Parent Guide</h2>
+              <h2 className="text-lg font-extrabold text-ink">Morli v6.6 · Parent Guide</h2>
               <button
                 type="button"
                 onClick={() => setShowParents(false)}
@@ -1345,6 +1402,9 @@ export function App() {
                 );
               })}
             </div>
+
+            {/* v6.6 Share with a friend (grown-ups) */}
+            <ShareMorliCard />
 
             {/* Family Greeting Preference (#24) */}
             <GreetingPicker value={activeGreeting} onChange={handleGreetingChange} />
@@ -1527,7 +1587,9 @@ export function App() {
       {showStickerAlbum && (
         <StickerAlbumModal progress={kidProgress} onClose={() => setShowStickerAlbum(false)} />
       )}
+      {certificatesModal}
       {!showStickerAlbum && stickerCelebration}
+      {certificateCelebration}
 
       {showGemShop && (
         <GemShopModal

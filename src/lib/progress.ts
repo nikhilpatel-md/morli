@@ -3,6 +3,12 @@ import { DEFAULT_EQUIPPED_SHOP, SHOP_ITEM_BY_ID } from "@/content/shop";
 import { localDateKey } from "@/content/missions";
 import { STICKERS, STICKER_BY_ID } from "@/content/stickers";
 import {
+  awardCertificates,
+  cleanCertificates,
+  cleanSeen,
+  mergeCertificates,
+} from "@/lib/certificates";
+import {
   isYoungTrack,
   type AccountSession,
   type ArcadeGameId,
@@ -206,6 +212,34 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
             )
           )
         : {},
+    ...certificateFields(raw),
+  };
+}
+
+/** v6.6: keeps saved certificates; profiles saved before v6.6 get certificates for milestones already reached. */
+function certificateFields(raw: Partial<KidProgress>): Pick<KidProgress, "certificates" | "certificatesSeen" | "bestStreakDays"> {
+  const certificates = cleanCertificates(raw.certificates);
+  const certificatesSeen = cleanSeen(raw.certificatesSeen);
+  const bestStreakDays =
+    typeof raw.bestStreakDays === "number" && Number.isFinite(raw.bestStreakDays) ? Math.max(0, raw.bestStreakDays) : undefined;
+  if (certificates) {
+    return { certificates, certificatesSeen: certificatesSeen ?? Object.keys(certificates), bestStreakDays };
+  }
+  // Old profile (saved before v6.6): award retroactively, already marked seen so no surprise pop-ups on load.
+  const seeded = awardCertificates(
+    {
+      ...emptyKidProgress(),
+      completedLessons: raw.completedLessons && typeof raw.completedLessons === "object" ? raw.completedLessons : {},
+      streakDays: typeof raw.streakDays === "number" ? raw.streakDays : 0,
+      stickers: Array.isArray(raw.stickers) ? raw.stickers.filter((id): id is string => typeof id === "string") : [],
+      bestStreakDays,
+    },
+    { seen: true }
+  );
+  return {
+    certificates: seeded.certificates ?? {},
+    certificatesSeen: seeded.certificatesSeen ?? [],
+    bestStreakDays: seeded.bestStreakDays,
   };
 }
 
@@ -411,6 +445,9 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     completedFestivals,
     stickers: mergeStickers(a, b),
     stickerDays: { ...(a.stickerDays ?? {}), ...(b.stickerDays ?? {}) },
+    certificates: mergeCertificates(a.certificates, b.certificates),
+    certificatesSeen: Array.from(new Set([...(a.certificatesSeen ?? []), ...(b.certificatesSeen ?? [])])),
+    bestStreakDays: Math.max(a.bestStreakDays ?? 0, b.bestStreakDays ?? 0, a.streakDays ?? 0, b.streakDays ?? 0),
   };
 }
 

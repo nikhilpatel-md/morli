@@ -1,8 +1,8 @@
 // Works at the site root (Netlify) and under /morli/ (GitHub Pages): every path is relative to where sw.js is served.
 const BASE = new URL("./", self.location.href).pathname;
 const at = (p) => BASE + p;
-const CACHE = "morli-shell-v6.5-sticker-album";
-const VOICE_CACHE = "morli-voice-v6.5-sticker-album";
+const CACHE = "morli-shell-v6.6-certificates";
+const VOICE_CACHE = "morli-voice-v6.6-certificates";
 const SHELL = ["", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"].map(at);
 
 self.addEventListener("install", (event) => {

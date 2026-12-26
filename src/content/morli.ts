@@ -140,6 +140,7 @@ export function allSpoken(): string[] {
     if (clean) seen.add(clean);
   };
   for (const line of stickerSpokenLines()) add(line);
+  add("અભિનંદન! તમને નવું પ્રમાણપત્ર મળ્યું!"); // v6.6 certificate celebration
   add(CHEER.gu);
   for (const word of PRAISE_WORDS) add(word);
   for (const letter of LETTERS) {

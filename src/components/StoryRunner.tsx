@@ -8,6 +8,7 @@ import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { TomorrowTeaser } from "./StickerAlbum";
+import { ParentShareLink } from "./ShareMorli";
 import { SpeakCompare } from "./SpeakCompare";
 import { PraiseBadge } from "./PraiseBadge";
 import { Button } from "./ui/button";
@@ -166,7 +167,12 @@ export function StoryRunner({
             Story Badge 🏅
           </span>
         </div>
-        {progress && <TomorrowTeaser progress={progress} />}
+        {progress && (
+          <>
+            <TomorrowTeaser progress={progress} />
+            <ParentShareLink />
+          </>
+        )}
         <Button onClick={onExit} className="mt-2 w-full max-w-sm uppercase tracking-wider" data-testid="story-done-btn">
           Continue
         </Button>

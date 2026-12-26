@@ -287,4 +287,10 @@ export type KidProgress = {
   stickers?: string[];
   /** v6.5 Sticker Album: local YYYY-MM-DD -> sticker id earned that day ("album-complete" once the album is full) */
   stickerDays?: Record<string, string>;
+  /** v6.6 Certificates: certificate id -> local YYYY-MM-DD it was earned */
+  certificates?: Record<string, string>;
+  /** v6.6 Certificates: ids whose celebration has already been shown */
+  certificatesSeen?: string[];
+  /** v6.6 Certificates: longest streak reached, so streak certificates stay earned after a streak restarts */
+  bestStreakDays?: number;
 };

@@ -23,6 +23,7 @@ import { MemoryFlipGame } from "./games/MemoryFlipGame";
 import { PeacockGardenGame } from "./games/PeacockGardenGame";
 import { WordRocketGame } from "./games/WordRocketGame";
 import { TomorrowTeaser } from "./StickerAlbum";
+import { ParentShareLink } from "./ShareMorli";
 import { Button } from "./ui/button";
 
 const CONFETTI_PIECES = Array.from({ length: 24 }).map((_, i) => ({
@@ -206,6 +207,7 @@ export function ArcadeGameRunner({
           </div>
           <div className="mt-4 w-full">
             <TomorrowTeaser progress={progress} />
+        <ParentShareLink />
           </div>
         </div>
       </div>

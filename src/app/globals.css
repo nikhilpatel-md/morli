@@ -267,3 +267,23 @@ a {
 .sticker-wiggle { animation: sticker-wiggle 2.4s ease-in-out infinite; }
 .sticker-dance { animation: sticker-dance 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .sticker-pop, .sticker-wiggle, .sticker-dance { animation: none; } }
+
+/* v6.6 printable certificates: only the certificate prints, one landscape page on Letter or A4 */
+.certificate-print-sheet { display: none; }
+@media print {
+  @page { size: landscape; margin: 8mm; }
+  body.morli-printing-certificate > *:not(.certificate-print-sheet) { display: none !important; }
+  body.morli-printing-certificate .certificate-print-sheet {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: auto;
+    max-height: 100vh;
+    object-fit: contain;
+    margin: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

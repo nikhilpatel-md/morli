@@ -39,6 +39,7 @@ import { say } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 import { Button } from "./ui/button";
+import { ShareMorliCard } from "./ShareMorli";
 import { WordArt } from "./WordArt";
 
 export type SyncStatus = "idle" | "syncing" | "saved" | "offline";
@@ -1120,6 +1121,7 @@ export function ChildAccountSheet({
             >
               <Sparkles className="h-4 w-4 text-[#ff9600]" /> Add Another Child
             </Button>
+            <ShareMorliCard compact />
           </>
         )}
       </div>

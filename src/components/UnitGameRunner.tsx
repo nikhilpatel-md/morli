@@ -14,6 +14,7 @@ import { celebrateCorrect, type Praise } from "@/lib/praise";
 import { say, saySlow } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { TomorrowTeaser } from "./StickerAlbum";
+import { ParentShareLink } from "./ShareMorli";
 import { PraiseBadge } from "./PraiseBadge";
 import { Button } from "./ui/button";
 
@@ -238,7 +239,12 @@ export function UnitGameRunner({
             Score {score} ⭐
           </span>
         </div>
-        {progress && <TomorrowTeaser progress={progress} />}
+        {progress && (
+          <>
+            <TomorrowTeaser progress={progress} />
+            <ParentShareLink />
+          </>
+        )}
         <Button onClick={onExit} className="mt-2 w-full max-w-sm uppercase tracking-wider" data-testid="game-done-btn">
           Back to Path
         </Button>
