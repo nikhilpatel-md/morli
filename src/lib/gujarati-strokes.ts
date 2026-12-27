@@ -3,6 +3,7 @@
  * + Duolingo-ABC-style monotonic progressive curve tracking.
  */
 import { RAW_GUJARATI_STROKES } from "./gujarati-strokes-data";
+import { RAW_MATRA_STROKES } from "./gujarati-matra-data";
 
 export interface StrokePoint {
   x: number;
@@ -41,8 +42,57 @@ export const GUJARATI_STROKES: Record<string, LetterStrokeSpec> = Object.fromEnt
   ])
 );
 
+const MATRA_TRACE_GROUPS: Record<string, StrokeDef[][]> = Object.fromEntries(
+  Object.entries(RAW_MATRA_STROKES).map(([letter, raw]) => {
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    let base: StrokeDef[];
+    if (raw.customBase) {
+      base = raw.customBase.map((pts, i) => ({
+        label: "Stroke " + (i + 1),
+        points: pts.map(([x, y]) => ({ x, y })),
+      }));
+    } else {
+      const [ox, oy, sx, sy] = raw.transform!;
+      base = GUJARATI_STROKES[raw.base].strokes.map((stroke) => ({
+        label: stroke.label,
+        points: stroke.points.map((p) => ({ x: clamp(ox + p.x * sx), y: clamp(oy + p.y * sy) })),
+      }));
+    }
+    const marks = raw.marks.map((pts, i) => [
+      {
+        label: "Vowel sign " + (i + 1),
+        points: pts.map(([x, y]) => ({ x, y })),
+      },
+    ]);
+    return [letter, [base, ...marks]];
+  })
+);
+
+const MATRA_SPECS: Record<string, LetterStrokeSpec> = Object.fromEntries(
+  Object.entries(MATRA_TRACE_GROUPS).map(([letter, groups]) => [
+    letter,
+    {
+      letter,
+      strokes: groups.flat().map((stroke, i) => ({ ...stroke, label: "Stroke " + (i + 1) })),
+    },
+  ])
+);
+
+export const MATRA_TRACE_LETTERS = Object.keys(MATRA_SPECS);
+
+/** Step 1 is the familiar base consonant; each following step adds a vowel-sign stroke. */
+export function getMatraTraceGroups(letter: string): StrokeDef[][] | null {
+  return MATRA_TRACE_GROUPS[letter.normalize("NFC")] ?? null;
+}
+
+export function hasLetterStrokes(letter: string): boolean {
+  const key = letter.normalize("NFC");
+  return Boolean(GUJARATI_STROKES[key] || MATRA_SPECS[key]);
+}
+
 export function getLetterStrokes(letter: string): LetterStrokeSpec {
-  const exact = GUJARATI_STROKES[letter];
+  const key = letter.normalize("NFC");
+  const exact = GUJARATI_STROKES[key] ?? MATRA_SPECS[key];
   if (exact) return exact;
   return {
     letter,

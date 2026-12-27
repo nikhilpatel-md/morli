@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import {
   buildSmoothSvgPath,
   getLetterStrokes,
+  getMatraTraceGroups,
   isNearStrokeStart,
   mapStrokeToPixels,
   measureGlyphBounds,
@@ -13,6 +14,7 @@ import {
   type StrokePoint,
 } from "@/lib/gujarati-strokes";
 import { downsample, scoreFullLetter, type TraceScore } from "@/lib/tracing";
+import { advanceMatraTrace, traceGroupCoverage } from "@/lib/matra-tracing";
 
 function playCelebrateChime() {
   if (typeof window === "undefined") return;
@@ -82,16 +84,27 @@ export function TraceCanvas({
   const [coachTip, setCoachTip] = useState<{ tone: "good" | "tip"; text: string } | null>(null);
   const [pulseStartDot, setPulseStartDot] = useState(false);
   const [beadIdx, setBeadIdx] = useState(0);
+  const [stepIdx, setStepIdx] = useState(0);
+  const stepIdxRef = useRef(0);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [demoState, setDemoState] = useState<{ strokeIdx: number; step: number } | null>(null);
 
   const spec = getLetterStrokes(letter);
+  const matraGroups = getMatraTraceGroups(letter);
   const pixelStrokes: StrokePoint[][] = bounds
     ? spec.strokes.map((s) => mapStrokeToPixels(s, bounds))
     : [];
 
   // Continuous path for the gentle idle guide dot (fades away once child starts tracing)
   const continuousDemoPath: StrokePoint[] = pixelStrokes.flatMap((pts) => samplePolyline(pts, 18));
-  const startDotPt = pixelStrokes[0]?.[0] ?? null;
+  const pixelGroups: StrokePoint[][][] =
+    bounds && matraGroups
+      ? matraGroups.map((group) => group.map((stroke) => mapStrokeToPixels(stroke, bounds)))
+      : [];
+  const activeGroup = pixelGroups[stepIdx] ?? null;
+  const startDotPt = matraGroups
+    ? activeGroup?.[0]?.[0] ?? null
+    : pixelStrokes[0]?.[0] ?? null;
   const brushWidth = Math.max(16, Math.min(24, Math.round((bounds?.height ?? 190) * 0.105)));
 
   // Draw large Noto Sans Gujarati glyph (~70% height), measure ink mask & exact glyph ink bounds
@@ -115,9 +128,10 @@ export function TraceCanvas({
         canvas.style.height = height + "px";
       }
 
-      const font = "700 " + Math.floor(height * 0.7) + 'px "Noto Sans Gujarati"';
+      let fontSize = Math.floor(height * 0.7);
+      let font = "700 " + fontSize + 'px "Noto Sans Gujarati"';
       try {
-        await document.fonts.load(font);
+        await document.fonts.load(font, letter);
       } catch {
         // Fallback font still draws.
       }
@@ -131,6 +145,20 @@ export function TraceCanvas({
       ctx.font = font;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      // Keep the entire letter, including every vowel sign, inside the tracing box.
+      const metrics = ctx.measureText(letter);
+      const inkWidth = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+      const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+      const fit = Math.min(
+        1,
+        inkWidth > 0 ? (width - 40) / inkWidth : 1,
+        inkHeight > 0 ? (height - 40) / inkHeight : 1
+      );
+      if (fit < 1) {
+        fontSize = Math.floor(fontSize * fit);
+        font = "700 " + fontSize + 'px "Noto Sans Gujarati"';
+        ctx.font = font;
+      }
       ctx.fillText(letter, width / 2, height / 2 + height * 0.03);
 
       const pixels = ctx.getImageData(0, 0, guide.width, guide.height);
@@ -161,6 +189,9 @@ export function TraceCanvas({
       setCoachTip(null);
       setDemoState(null);
       setBeadIdx(0);
+      stepIdxRef.current = 0;
+      setStepIdx(0);
+      setIsDrawing(false);
       onScore(null);
     };
 
@@ -197,6 +228,10 @@ export function TraceCanvas({
     }
     hasDrawnRef.current = false;
     passedRef.current = false;
+    stepIdxRef.current = 0;
+    setStepIdx(0);
+    setIsDrawing(false);
+    drawingRef.current = false;
     setHasDrawn(false);
     setCoveragePct(0);
     setPassed(false);
@@ -271,14 +306,79 @@ export function TraceCanvas({
     if (passedRef.current) return;
     const score = readFullLetterScore();
     if (!score) return;
-    setCoveragePct(score.progressPct);
+    setCoveragePct(matraGroups ? Math.min(95, score.progressPct) : score.progressPct);
   }
 
   /** Checked only after the child lifts their finger. */
   function evaluateAfterLift() {
     if (passedRef.current) return;
-    const score = readFullLetterScore();
+    let score = readFullLetterScore();
     if (!score) return;
+
+    if (matraGroups && pixelGroups.length > 0) {
+      const ink = inkRef.current;
+      const ctx = ink?.getContext("2d", { willReadFrequently: true });
+      if (!ink || !ctx) return;
+      const pixels = ctx.getImageData(0, 0, ink.width, ink.height);
+      const scaleX = ink.width / size.width;
+      const scaleY = ink.height / size.height;
+      const inkAt = (x: number, y: number) => {
+        const px = Math.floor(x * scaleX);
+        const py = Math.floor(y * scaleY);
+        if (px < 0 || py < 0 || px >= ink.width || py >= ink.height) return false;
+        return (pixels.data[(py * ink.width + px) * 4 + 3] ?? 0) > 40;
+      };
+      const tolerance = Math.max(12, brushWidth * 0.8);
+      const coverages = pixelGroups.map((group, i) => {
+        if (i === 0) {
+          // The base consonant keeps the same forgiving freehand tracing as single letters.
+          const values = group.map((stroke) => traceGroupCoverage([stroke], inkAt, tolerance));
+          return values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+        }
+        return traceGroupCoverage(group, inkAt, tolerance);
+      });
+      const previous = stepIdxRef.current;
+      const next = advanceMatraTrace(previous, coverages);
+      stepIdxRef.current = next;
+      setStepIdx(next);
+
+      const allStepsDone = next >= pixelGroups.length;
+      if (!allStepsDone) {
+        const partial = Math.min(
+          95,
+          Math.round(
+            ((next + Math.min(0.99, (coverages[next] ?? 0) / 0.72)) / pixelGroups.length) * 100
+          )
+        );
+        setCoveragePct(partial);
+        if (next > previous) {
+          setCoachTip({
+            tone: "good",
+            text: "Now start at " + (next + 1) + " and add the vowel sign.",
+          });
+        } else if ((coverages[next] ?? 0) > 0.15) {
+          setCoachTip({
+            tone: "tip",
+            text:
+              next === 0
+                ? "Finish the first part, then add the vowel sign."
+                : "Start at " + (next + 1) + " and trace the whole vowel sign.",
+          });
+        }
+        onScore({ ...score, pass: false });
+        return;
+      }
+
+      // Every part has been traced. Keep the whole-letter precision check as well.
+      const pass = score.precision >= 0.28 && (score.pass || score.coverage >= 0.72);
+      score = {
+        ...score,
+        pass,
+        regionsComplete: pass,
+        progressPct: pass ? 100 : Math.min(95, score.progressPct),
+      };
+    }
+
     setCoveragePct(score.progressPct);
 
     if (score.pass) {
@@ -325,6 +425,7 @@ export function TraceCanvas({
     }
 
     drawingRef.current = true;
+    setIsDrawing(true);
     lastPtRef.current = pt;
     lastMidRef.current = pt;
 
@@ -373,6 +474,7 @@ export function TraceCanvas({
     if (!drawingRef.current) return;
     handlePointerMove(event);
     drawingRef.current = false;
+    setIsDrawing(false);
     lastPtRef.current = null;
     lastMidRef.current = null;
     evaluateAfterLift();
@@ -401,7 +503,13 @@ export function TraceCanvas({
             />
           </div>
           <span className="shrink-0 text-xs font-extrabold text-soft">
-            {passed ? "✓ Done!" : hasDrawn ? `${coveragePct}%` : "Start at 1"}
+            {passed
+              ? "✓ Done!"
+              : matraGroups && stepIdx > 0
+              ? "Start at " + (stepIdx + 1)
+              : hasDrawn
+              ? `${coveragePct}%`
+              : "Start at 1"}
           </span>
         </div>
 
@@ -422,6 +530,9 @@ export function TraceCanvas({
         className="relative select-none rounded-[1.6rem] border-4 border-dashed border-[#f3dcb8] bg-white"
         data-trace-coverage={coveragePct}
         data-guide-opacity={guideOpacity}
+        data-trace-letter={letter}
+        data-trace-step={matraGroups ? stepIdx + 1 : undefined}
+        data-trace-steps={matraGroups ? matraGroups.length : undefined}
       >
         <canvas
           ref={guideRef}
@@ -439,6 +550,7 @@ export function TraceCanvas({
           onPointerUp={handlePointerUp}
           onPointerCancel={() => {
             drawingRef.current = false;
+            setIsDrawing(false);
             lastPtRef.current = null;
             lastMidRef.current = null;
             cancelSettle();
@@ -495,8 +607,47 @@ export function TraceCanvas({
           />
         )}
 
-        {/* Single Pulsing Bright Green Start Dot (1) at True Gujarati Starting Point */}
-        {!passed && !demoState && startDotPt && (!hasDrawn || pulseStartDot) && (
+        {/* Active vowel-sign path, shown only after the previous step is complete */}
+        {matraGroups && stepIdx > 0 && activeGroup && !passed && !demoState && (
+          <svg
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            data-testid="trace-next-guide"
+          >
+            {activeGroup.map((pts, i) => (
+              <g key={i}>
+                <path
+                  d={buildSmoothSvgPath(pts)}
+                  fill="none"
+                  stroke="#58cc02"
+                  strokeWidth={Math.max(4, brushWidth * 0.3)}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray="2 9"
+                  opacity={guideOpacity >= 1 ? 0.9 : 0.55}
+                />
+                {pts.length > 1 && (
+                  <circle
+                    cx={pts[pts.length - 1].x}
+                    cy={pts[pts.length - 1].y}
+                    r={5}
+                    fill="#1cb0f6"
+                    stroke="#ffffff"
+                    strokeWidth={2}
+                  />
+                )}
+              </g>
+            ))}
+          </svg>
+        )}
+
+        {/* Single Pulsing Bright Green Start Dot at the active tracing step */}
+        {!passed &&
+          !demoState &&
+          startDotPt &&
+          (matraGroups ? !isDrawing || pulseStartDot : !hasDrawn || pulseStartDot) && (
           <span
             data-testid="trace-start-dot"
             className={
@@ -505,7 +656,7 @@ export function TraceCanvas({
             }
             style={{ left: startDotPt.x + "px", top: startDotPt.y + "px" }}
           >
-            1
+            {matraGroups ? stepIdx + 1 : 1}
           </span>
         )}
       </div>

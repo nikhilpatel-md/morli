@@ -10,6 +10,7 @@ import {
   type TraceScore,
 } from "@/lib/tracing";
 import { TraceCanvas } from "./TraceCanvas";
+import { getMatraTraceGroups } from "@/lib/gujarati-strokes";
 import { Button } from "./ui/button";
 
 export function ProgressiveTrace({
@@ -222,7 +223,7 @@ export function ProgressiveTrace({
       {/* Controls while actively writing */}
       {!allDone && !roundPassed && (
         <>
-          {traceScore && !traceScore.pass && (
+          {traceScore && !traceScore.pass && !getMatraTraceGroups(letter) && (
             <div className="text-center text-xs font-bold text-[#d97d00]">
               Keep tracing the whole letter!
             </div>
