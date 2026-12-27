@@ -71,7 +71,7 @@ describe("Multi-stroke matra tracing", () => {
   });
 
   it("adds separate vowel-sign steps for every consonant and vowel sign", () => {
-    const marks = ["ા", "િ", "ી", "ુ", "ૂ", "ે", "ૈ", "ો", "ૌ", "ં"];
+    const marks = ["ા", "િ", "ી", "ુ", "ૂ", "ૃ", "ે", "ૈ", "ો", "ૌ", "ં", "ઃ", "્"];
     for (const base of Object.keys(GUJARATI_STROKES).slice(10)) {
       for (const mark of marks) {
         const groups = getMatraTraceGroups(base + mark);
@@ -88,7 +88,7 @@ describe("Multi-stroke matra tracing", () => {
     expect(Math.max(...kaa[0].flatMap((s) => s.points.map((p) => p.x)))).toBeLessThan(line[0].x);
   });
 
-  it.each(["કા", "મા", "કિ", "પી", "ફૂ", "ડુ", "કે", "મો", "શા", "બા", "કં", "કૈ", "કૌ"])(
+  it.each(["કા", "મા", "કિ", "પી", "ફૂ", "ડુ", "કે", "મો", "શા", "બા", "કં", "કૈ", "કૌ", "કૃ", "કઃ", "ક્", "હૃ", "રૂ"])(
     "%s advances step by step and completes only after every part",
     (ch) => {
       const bounds = { minX: 30, minY: 30, maxX: 270, maxY: 270, width: 240, height: 240 };

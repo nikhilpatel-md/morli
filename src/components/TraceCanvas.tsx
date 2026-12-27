@@ -356,6 +356,12 @@ export function TraceCanvas({
             tone: "good",
             text: "Now start at " + (next + 1) + " and add the vowel sign.",
           });
+        } else if (next > 0) {
+          // Keep a friendly reminder while the child finishes the base or adds the sign.
+          setCoachTip({
+            tone: "good",
+            text: "Now start at " + (next + 1) + " and add the vowel sign.",
+          });
         } else if ((coverages[next] ?? 0) > 0.15) {
           setCoachTip({
             tone: "tip",
