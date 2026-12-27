@@ -96,9 +96,13 @@ import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
 import { GemShopModal } from "./GemShopModal";
 import { DailyStickerCard, StickerAlbumModal, StickerCelebration } from "./StickerAlbum";
-import { CertificateCelebration, CertificatesCard, MyCertificatesModal } from "./Certificates";
+import { CertificateCelebration, MyCertificatesModal } from "./Certificates";
+import { getEarnedCertificates } from "@/lib/certificates";
 import { ShareMorliCard } from "./ShareMorli";
 import { DailyQuestsCard, FeatherCelebration } from "./DailyQuests";
+import { BonusPageViewer, MilestoneCelebration } from "./BonusPages";
+import { getPendingMilestones, markMilestoneSeen } from "@/lib/milestones";
+import type { BonusPage } from "@/content/milestones";
 import { hasUnseenFeather, markFeathersSeen, recordQuest } from "@/lib/quests";
 import { awardCertificates, getUnseenCertificates, markCertificatesSeen } from "@/lib/certificates";
 import { LessonRunner } from "./LessonRunner";
@@ -175,9 +179,11 @@ export function App() {
   const [showGemShop, setShowGemShop] = useState(false);
   const [showStickerAlbum, setShowStickerAlbum] = useState(false);
   const [celebrateStickerId, setCelebrateStickerId] = useState<string | null>(null);
+  const [milestonePage, setMilestonePage] = useState<BonusPage | null>(null);
   const [showCertificates, setShowCertificates] = useState(false);
   const [certificateInitialId, setCertificateInitialId] = useState<string | null>(null);
   const [missionConfirmOpen, setMissionConfirmOpen] = useState(false);
+  const [missionOpen, setMissionOpen] = useState(false);
   const [arcadePoolId, setArcadePoolId] = useState<ArcadePoolId>("learned");
   const [letterSessionStartIdx, setLetterSessionStartIdx] = useState<number | null>(null);
   const [showParents, setShowParents] = useState(false);
@@ -544,9 +550,28 @@ export function App() {
     updateActiveProgress((p) => recordQuest(recordDailyLearning(recordArcadeGame(p, gameId, score, stars)), "play"));
   }
 
+  // v6.9: a newly opened bonus page or week star. Waits for the sticker celebration to close.
+  const pendingMilestone = kidProgress ? getPendingMilestones(kidProgress)[0] ?? null : null;
+  const milestoneCelebration =
+    kidProgress && pendingMilestone && !celebrateStickerId && !milestonePage ? (
+      <MilestoneCelebration
+        event={pendingMilestone}
+        progress={kidProgress}
+        onClose={() => updateActiveProgress((p) => markMilestoneSeen(p, pendingMilestone))}
+        onSeePage={(page) => {
+          updateActiveProgress((p) => markMilestoneSeen(p, pendingMilestone));
+          setMilestonePage(page);
+        }}
+      />
+    ) : null;
+  const milestoneViewer =
+    milestonePage && kidProgress ? (
+      <BonusPageViewer page={milestonePage} progress={kidProgress} onClose={() => setMilestonePage(null)} />
+    ) : null;
+
   // v6.8: the third quest of the day wins a feather. Waits for the sticker celebration to close.
   const featherCelebration =
-    kidProgress && !celebrateStickerId && hasUnseenFeather(kidProgress) ? (
+    kidProgress && !celebrateStickerId && !milestoneCelebration && !milestonePage && hasUnseenFeather(kidProgress) ? (
       <FeatherCelebration progress={kidProgress} onClose={() => updateActiveProgress(markFeathersSeen)} />
     ) : null;
 
@@ -554,7 +579,7 @@ export function App() {
   const unseenCertificates = kidProgress ? getUnseenCertificates(kidProgress) : [];
   const nextCertificate = unseenCertificates[0] ?? null;
   const certificateCelebration =
-    nextCertificate && !celebrateStickerId && !featherCelebration && !showCertificates ? (
+    nextCertificate && !celebrateStickerId && !milestoneCelebration && !milestonePage && !featherCelebration && !showCertificates ? (
       <CertificateCelebration
         def={nextCertificate}
         onClose={() => {
@@ -626,6 +651,8 @@ export function App() {
           onComplete={(score, stars) => handleCompleteArcadeGame(activeArcadeGameId, score, stars)}
         />
       {stickerCelebration}
+      {milestoneCelebration}
+      {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
@@ -647,6 +674,8 @@ export function App() {
           onComplete={() => handleCompleteFestival(festival.id, festival.rewardGems)}
         />
       {stickerCelebration}
+      {milestoneCelebration}
+      {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
@@ -669,6 +698,8 @@ export function App() {
           onComplete={() => handleCompleteStory(story.id)}
         />
       {stickerCelebration}
+      {milestoneCelebration}
+      {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
@@ -690,6 +721,8 @@ export function App() {
           onComplete={() => handleCompleteUnitGame(game.levelId)}
         />
       {stickerCelebration}
+      {milestoneCelebration}
+      {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
@@ -713,6 +746,8 @@ export function App() {
           onSpacedHit={handleSpacedHit}
         />
       {stickerCelebration}
+      {milestoneCelebration}
+      {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
@@ -731,6 +766,8 @@ export function App() {
           onExit={() => setLetterSessionStartIdx(null)}
         />
       {stickerCelebration}
+      {milestoneCelebration}
+      {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
       {certificatesModal}
@@ -845,16 +882,45 @@ export function App() {
               }}
             />
 
-            {/* v6.6 My certificates */}
-            <CertificatesCard
-              progress={kidProgress}
-              onOpen={() => {
-                setCertificateInitialId(null);
-                setShowCertificates(true);
-              }}
-            />
+            {/* v6.9 compact row: certificates and family mission, so the lesson path starts higher */}
+            <div className="grid grid-cols-2 gap-2" data-testid="home-compact-row">
+              <button
+                type="button"
+                data-testid="open-my-certificates"
+                onClick={() => {
+                  setCertificateInitialId(null);
+                  setShowCertificates(true);
+                }}
+                className="flex items-center gap-2 rounded-2xl border-2 border-[#f1e2bd] bg-white px-3 py-2 text-left shadow-[0_3px_0_#f1e2bd] active:translate-y-0.5 touch-manipulation"
+              >
+                <span className="text-xl" aria-hidden>🏅</span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-extrabold leading-tight text-ink">My Certificates</span>
+                  <span className="block text-[11px] font-bold text-soft">
+                    {getEarnedCertificates(kidProgress).length} earned · પ્રમાણપત્ર
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="family-mission-toggle"
+                aria-expanded={missionOpen}
+                onClick={() => setMissionOpen((v) => !v)}
+                className="flex items-center gap-2 rounded-2xl border-2 border-[#b8f28b] bg-white px-3 py-2 text-left shadow-[0_3px_0_#d9f5c3] active:translate-y-0.5 touch-manipulation"
+              >
+                <span className="text-xl" aria-hidden>{dailyMission.mission.emoji}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-extrabold leading-tight text-ink">Family Mission</span>
+                  <span className="block truncate text-[11px] font-bold text-soft">
+                    {missionDoneToday ? "Done today! ✓" : `${dailyMission.mission.title} · +${dailyMission.mission.rewardGems} 💎`}
+                  </span>
+                </span>
+                <span className="text-soft" aria-hidden>{missionOpen ? "▴" : "▾"}</span>
+              </button>
+            </div>
 
             {/* Today's Family Mission Card (#16) */}
+            {missionOpen && (
             <div
               data-testid="daily-family-mission"
               className="rounded-3xl border-2 border-[#b8f28b] bg-gradient-to-br from-[#f6ffed] to-white p-4 shadow-sm"
@@ -928,6 +994,9 @@ export function App() {
                 )}
               </div>
             </div>
+            )}
+
+
 
             {/* Featured Upcoming Festival Banner (#17 — Uttarayan Jan 14) */}
             <button
@@ -1793,6 +1862,8 @@ export function App() {
       )}
       {certificatesModal}
       {!showStickerAlbum && stickerCelebration}
+      {!showStickerAlbum && milestoneCelebration}
+      {milestoneViewer}
       {!showStickerAlbum && !showCertificates && featherCelebration}
       {certificateCelebration}
 

@@ -302,4 +302,8 @@ export type KidProgress = {
   featherDays?: string[];
   /** v6.8 Daily quests: how many feathers have already been celebrated */
   feathersSeen?: number;
+  /** v6.9 Sticker milestones: bonus pages (7, 14, 24 stickers) whose celebration has been shown */
+  milestonesSeen?: number[];
+  /** v6.9 Weekly album goal: Monday keys of weeks whose week star celebration has been shown */
+  weekStarsSeen?: string[];
 };

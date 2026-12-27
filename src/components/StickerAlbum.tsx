@@ -15,6 +15,11 @@ import { say } from "@/lib/speech";
 import { Mascot } from "./Mascot";
 import { StickerPicture } from "./StickerArt";
 import { Button } from "./ui/button";
+import { BONUS_PAGES } from "@/content/milestones";
+import { getNextBonusPage, getUnlockedBonusPages, getWeekStickerDays } from "@/lib/milestones";
+import { WEEKLY_STICKER_GOAL } from "@/content/milestones";
+import type { BonusPage } from "@/content/milestones";
+import { BonusPagesSection, BonusPageViewer } from "./BonusPages";
 
 const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -83,6 +88,8 @@ export function DailyStickerCard({
           </div>
         </div>
       </div>
+      {/* v6.9 weekly album goal + next bonus page */}
+      <WeeklyGoalRow progress={progress} onOpenAlbum={onOpenAlbum} />
       <div className="mt-3 flex gap-2">
         {!done && (
           <Button size="md" onClick={onStart} className="flex-1 uppercase tracking-wider" data-testid="daily-sticker-start">
@@ -103,8 +110,41 @@ export function DailyStickerCard({
   );
 }
 
+/** v6.9: this week's sticker days (goal 3) and the next bonus page, in one slim row. */
+export function WeeklyGoalRow({ progress, onOpenAlbum }: { progress: KidProgress; onOpenAlbum: () => void }) {
+  const days = Math.min(getWeekStickerDays(progress), WEEKLY_STICKER_GOAL);
+  const next = getNextBonusPage(progress);
+  const open = getUnlockedBonusPages(progress).length;
+  return (
+    <button
+      type="button"
+      onClick={onOpenAlbum}
+      data-testid="weekly-goal-row"
+      className="mt-3 flex w-full items-center gap-2 rounded-2xl bg-white/80 px-3 py-2 text-left touch-manipulation active:scale-[0.99]"
+    >
+      <span className="flex shrink-0 gap-0.5" aria-label={`${days} of ${WEEKLY_STICKER_GOAL} sticker days this week`}>
+        {Array.from({ length: WEEKLY_STICKER_GOAL }, (_, i) => (
+          <span key={i} className={`text-base ${i < days ? "" : "opacity-30 grayscale"}`} aria-hidden>
+            🌟
+          </span>
+        ))}
+      </span>
+      <span className="min-w-0 flex-1 text-[11px] font-extrabold leading-tight text-[#9a6b00]" data-testid="weekly-goal-text">
+        {days >= WEEKLY_STICKER_GOAL ? "Week star earned!" : `This week: ${days}/${WEEKLY_STICKER_GOAL} sticker days`}
+        <span className="block font-bold text-soft" data-testid="next-bonus-text">
+          {next
+            ? `${next.left} more sticker${next.left === 1 ? "" : "s"} to open ${next.page.title}`
+            : `All ${BONUS_PAGES.length} bonus pages open!`}
+          {open > 0 && next ? ` · ${open} open` : ""}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 /** Full sticker album: 4 pages of original stickers. Tap an earned sticker to hear its Gujarati word. */
 export function StickerAlbumModal({ progress, onClose }: { progress: KidProgress; onClose: () => void }) {
+  const [viewPage, setViewPage] = useState<BonusPage | null>(null);
   const owned = new Set(getOwnedStickers(progress));
   const next = getNextSticker(progress);
   const days = Object.keys(progress.stickerDays ?? {}).length;
@@ -135,6 +175,7 @@ export function StickerAlbumModal({ progress, onClose }: { progress: KidProgress
           <p className="mb-3 rounded-2xl bg-[#fff3c4] px-3 py-2 text-center text-xs font-bold text-[#8a5a00]">
             Finish one lesson, story, letter practice, or game each day to earn the next sticker. Tap a sticker to hear its word!
           </p>
+          <BonusPagesSection progress={progress} onOpenPage={setViewPage} />
           {STICKER_PAGES.map((page) => (
             <section key={page} className="mb-4">
               <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wider text-[#9a6b00]">{page}</h3>
@@ -174,6 +215,7 @@ export function StickerAlbumModal({ progress, onClose }: { progress: KidProgress
           ))}
         </div>
       </div>
+      {viewPage && <BonusPageViewer page={viewPage} progress={progress} onClose={() => setViewPage(null)} />}
     </div>
   );
 }

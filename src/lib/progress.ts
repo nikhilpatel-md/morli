@@ -9,6 +9,7 @@ import {
   mergeCertificates,
 } from "@/lib/certificates";
 import { hydrateQuests, mergeQuests } from "@/lib/quests";
+import { hydrateMilestones, mergeMilestones } from "@/lib/milestones";
 import {
   isYoungTrack,
   type AccountSession,
@@ -98,6 +99,8 @@ export function emptyKidProgress(): KidProgress {
     questToday: null,
     featherDays: [],
     feathersSeen: 0,
+    milestonesSeen: [],
+    weekStarsSeen: [],
   };
 }
 
@@ -218,7 +221,24 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
         : {},
     ...certificateFields(raw),
     ...hydrateQuests(raw),
+    ...milestoneFields(raw),
   };
+}
+
+/** v6.9: milestone fields, computed from the same cleaned stickers and sticker days as above. */
+function milestoneFields(raw: Partial<KidProgress>): Pick<KidProgress, "milestonesSeen" | "weekStarsSeen"> {
+  const stickers = Array.isArray(raw.stickers)
+    ? raw.stickers.filter((id): id is string => typeof id === "string" && Boolean(STICKER_BY_ID[id]))
+    : [];
+  const stickerDays =
+    raw.stickerDays && typeof raw.stickerDays === "object"
+      ? (Object.fromEntries(
+          Object.entries(raw.stickerDays).filter(
+            ([day, id]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && typeof id === "string" && (id === ALBUM_COMPLETE || Boolean(STICKER_BY_ID[id]))
+          )
+        ) as Record<string, string>)
+      : {};
+  return hydrateMilestones(raw, stickers, stickerDays);
 }
 
 /** v6.6: keeps saved certificates; profiles saved before v6.6 get certificates for milestones already reached. */
@@ -451,6 +471,7 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     stickers: mergeStickers(a, b),
     stickerDays: { ...(a.stickerDays ?? {}), ...(b.stickerDays ?? {}) },
     ...mergeQuests(a, b),
+    ...mergeMilestones(a, b),
     certificates: mergeCertificates(a.certificates, b.certificates),
     certificatesSeen: Array.from(new Set([...(a.certificatesSeen ?? []), ...(b.certificatesSeen ?? [])])),
     bestStreakDays: Math.max(a.bestStreakDays ?? 0, b.bestStreakDays ?? 0, a.streakDays ?? 0, b.streakDays ?? 0),

@@ -3,7 +3,7 @@
 import type { Sticker, StickerArt as ArtId } from "@/content/stickers";
 
 /** Original, simple sticker drawings for the Morli Sticker Album (v6.5). */
-function Art({ art }: { art: ArtId }) {
+export function Art({ art }: { art: ArtId }) {
   switch (art) {
     case "peacock":
       return (
