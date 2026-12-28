@@ -1,6 +1,6 @@
 # Morli App Store submission notes
 
-Draft listing and review answers for the iPhone/iPad app. Bundle ID: `com.nikhilpatel.morli`. Version `7.2`. Build number comes from the GitHub Actions run number.
+Draft listing and review answers for the iPhone/iPad app. Bundle ID: `com.nikhilpatel.morli`. Version `7.3.1`. Build number comes from the GitHub Actions run number.
 
 Seller name and copyright are placeholders until the planned move from an individual Apple Developer account to a new LLC before public launch:
 

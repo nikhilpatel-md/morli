@@ -41,9 +41,10 @@ const bundledText = collectTextFiles(outDir)
 if (
   !bundledText.includes("Continue Learning") ||
   !bundledText.includes("Tracing Practice") ||
-  !bundledText.includes("morli-voice-v7.2-tracing-practice")
+  !bundledText.includes("morli-shell-v7.3.1-pomegranate") ||
+  !bundledText.includes("morli-voice-v7.3.1-pomegranate")
 ) {
-  console.error("Bundled web assets are missing the v7.2 Tracing Practice section or v7.2 voice cache.");
+  console.error("Bundled web assets are missing the v7.3.1 pomegranate cache marker.");
   process.exit(1);
 }
 

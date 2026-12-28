@@ -67,12 +67,13 @@ jobs:
           npm run icons
           npm run apply-ios-config
 
-      - name: Confirm bundled web assets are Morli v7.2
+      - name: Confirm bundled web assets are Morli v7.3.1
         run: |
           test -f native/ios/App/App/public/index.html
           grep -R "Continue Learning" native/ios/App/App/public >/dev/null
           grep -R "Tracing Practice" native/ios/App/App/public >/dev/null
-          grep -R "morli-voice-v7.2-tracing-practice" native/ios/App/App/public >/dev/null
+          grep -R "morli-shell-v7.3.1-pomegranate" native/ios/App/App/public >/dev/null
+          grep -R "morli-voice-v7.3.1-pomegranate" native/ios/App/App/public >/dev/null
 
       - name: Confirm voice clips are inside the native project
         run: |
@@ -253,16 +254,17 @@ jobs:
           npm run icons
           npm run apply-ios-config
 
-      - name: Confirm bundled web assets are Morli v7.2
+      - name: Confirm bundled web assets are Morli v7.3.1
         run: |
           test -f native/ios/App/App/public/index.html
           grep -R "Continue Learning" native/ios/App/App/public >/dev/null
           grep -R "Tracing Practice" native/ios/App/App/public >/dev/null
-          grep -R "morli-voice-v7.2-tracing-practice" native/ios/App/App/public >/dev/null
+          grep -R "morli-shell-v7.3.1-pomegranate" native/ios/App/App/public >/dev/null
+          grep -R "morli-voice-v7.3.1-pomegranate" native/ios/App/App/public >/dev/null
           clips=$(find native/ios/App/App/public/voice/gu -name '*.mp3' | wc -l | tr -d ' ')
           echo "Bundled voice clips: $clips"
           test "$clips" -ge 384
-          echo "Release bundle contains Morli v7.2 web assets."
+          echo "Release bundle contains Morli v7.3.1 web assets."
 
       - name: Write App Store Connect API key
         env:
