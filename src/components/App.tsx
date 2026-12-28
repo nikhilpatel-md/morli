@@ -1057,6 +1057,25 @@ export function App() {
                 <ChevronRight className="h-5 w-5 shrink-0 text-[#d97d00]" />
               </button>
             )}
+              {/* v7.0: My Name Jigsaw quick-launch card */}
+              <button
+                type="button"
+                data-testid="open-name-jigsaw-btn"
+                onClick={() => setShowNameJigsaw(true)}
+                className="flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-[#ffd699] bg-gradient-to-r from-[#fff8eb] to-[#fff0f5] px-4 py-3.5 text-left shadow-[0_4px_0_#ffd699] transition active:translate-y-0.5 touch-manipulation"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#ff9600] text-white shadow-[0_3px_0_#d97d00]">
+                    <Puzzle className="h-6 w-6" />
+                  </span>
+                  <div>
+                    <div className="text-sm font-extrabold text-ink">Spell {activeChild.name}&apos;s Name Jigsaw</div>
+                    <div className="text-xs font-bold text-soft">Snap Gujarati pieces together &amp; hear each sound!</div>
+                  </div>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[#d97d00]" />
+              </button>
+
             {LEVELS.map((level, unitIdx) => {
               const theme = UNIT_THEMES[unitIdx % UNIT_THEMES.length];
               const { done, total } = levelCompletion(kidProgress, level.id);
