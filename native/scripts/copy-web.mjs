@@ -38,8 +38,12 @@ function collectTextFiles(dir) {
 const bundledText = collectTextFiles(outDir)
   .map((path) => readFileSync(path, "utf8"))
   .join("\n");
-if (!bundledText.includes("Continue Learning") || !bundledText.includes("morli-voice-v7.1-picture-book-nav")) {
-  console.error("Bundled web assets are missing the v7.1.1 Continue Learning home screen or v7.1 voice cache.");
+if (
+  !bundledText.includes("Continue Learning") ||
+  !bundledText.includes("Tracing Practice") ||
+  !bundledText.includes("morli-voice-v7.2-tracing-practice")
+) {
+  console.error("Bundled web assets are missing the v7.2 Tracing Practice section or v7.2 voice cache.");
   process.exit(1);
 }
 
