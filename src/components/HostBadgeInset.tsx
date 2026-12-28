@@ -3,10 +3,9 @@
 import { useEffect } from "react";
 
 /**
- * Netlify's free plan injects a "Powered by Netlify" badge (an iframe, #nl-badge-frame) fixed to the
- * bottom-right corner. It cannot be turned off on the free plan, and it sat on top of the bottom tabs.
- * This measures the badge and exposes its height as --host-badge-h, so bottom bars sit above it.
- * Without a badge (local, paid plan) the variable stays 0px.
+ * Netlify's free plan injects a "Powered by Netlify" badge (#nl-badge-frame) fixed to the
+ * bottom-right corner. Measures its exact height + 10px breathing room and exposes it as
+ * --host-badge-h so every bottom nav, Continue button, and book footer stays 100% tappable.
  */
 export function HostBadgeInset() {
   useEffect(() => {
@@ -14,13 +13,16 @@ export function HostBadgeInset() {
     let frame: HTMLElement | null = null;
     let resize: ResizeObserver | null = null;
     const update = () => {
-      // Room the badge takes from the bottom of the screen: its height plus its offset from the edge.
       const rect = frame && frame.isConnected ? frame.getBoundingClientRect() : null;
-      const height = rect && rect.height > 0 ? Math.min(window.innerHeight - rect.top, 120) : 0;
-      root.style.setProperty("--host-badge-h", `${Math.max(0, Math.round(height))}px`);
+      const rawH = rect && rect.height > 0 ? Math.min(window.innerHeight - rect.top, 120) : 0;
+      const height = rawH > 0 ? Math.round(rawH + 10) : 0;
+      root.style.setProperty("--host-badge-h", `${height}px`);
     };
     const find = () => {
-      const next = document.getElementById("nl-badge-frame") ?? document.getElementById("nl-hud-frame");
+      const next =
+        document.getElementById("nl-badge-frame") ??
+        document.getElementById("nl-hud-frame") ??
+        (document.querySelector('iframe[src*="netlify"]') as HTMLElement | null);
       if (next === frame) return update();
       resize?.disconnect();
       frame = next;
@@ -33,9 +35,11 @@ export function HostBadgeInset() {
     find();
     const watch = new MutationObserver(find);
     watch.observe(document.body, { childList: true });
+    window.addEventListener("resize", update);
     return () => {
       watch.disconnect();
       resize?.disconnect();
+      window.removeEventListener("resize", update);
     };
   }, []);
   return null;

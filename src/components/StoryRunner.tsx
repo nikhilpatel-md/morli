@@ -1,21 +1,33 @@
 "use client";
 
-import { ArrowLeft, Check, Eye, Sparkles, Turtle, Volume2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Eye,
+  Home,
+  Sparkles,
+  Turtle,
+  Volume2,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isYoungTrack, type KidId, type KidProgress, type Story, type StoryLine, type StoryWordToken } from "@/content/types";
+import type { KidId, KidProgress, Story, StoryWordToken } from "@/content/types";
 import { cn } from "@/lib/cn";
 import { celebrateCorrect, type Praise } from "@/lib/praise";
+import { playPop, playVictoryFanfare, playWhoosh } from "@/lib/sfx";
 import { say, saySlow } from "@/lib/speech";
-import { Mascot } from "./Mascot";
-import { TomorrowTeaser } from "./StickerAlbum";
 import { QuestStrip } from "./DailyQuests";
-import { ParentShareLink } from "./ShareMorli";
-import { SpeakCompare } from "./SpeakCompare";
+import { Mascot } from "./Mascot";
 import { PraiseBadge } from "./PraiseBadge";
+import { ParentShareLink } from "./ShareMorli";
+import { TomorrowTeaser } from "./StickerAlbum";
+import { StoryBookScene } from "./StoryBookArt";
 import { Button } from "./ui/button";
 import { WordArt } from "./WordArt";
 
-type Phase = "reading" | "match" | "done";
+type Phase = "cover" | "reading" | "questions" | "match" | "done";
 
 function shuffleDeterministic<T>(items: T[], seed: number): T[] {
   const arr = [...items];
@@ -43,477 +55,558 @@ export function StoryRunner({
   onExit: () => void;
   onComplete: () => void;
 }) {
-  const [phase, setPhase] = useState<Phase>("reading");
-  const [revealedCount, setRevealedCount] = useState(1);
-  const [activeToken, setActiveToken] = useState<{ lineId: string; idx: number; token: StoryWordToken } | null>(null);
-  const [solvedChecks, setSolvedChecks] = useState<Record<string, boolean>>({});
+  void kidId;
+  const [phase, setPhase] = useState<Phase>("cover");
+  const [coverOpening, setCoverOpening] = useState(false);
+  const [pageIdx, setPageIdx] = useState(0);
+  const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
+  const [activeToken, setActiveToken] = useState<{ idx: number; token: StoryWordToken } | null>(null);
+  const [revealedHints, setRevealedHints] = useState<Record<number, boolean>>({});
   const [doneActions, setDoneActions] = useState<Record<string, boolean>>({});
+
+  // End-of-book questions state
+  const storyQuestions = useMemo(
+    () =>
+      story.lines
+        .filter((l) => Boolean(l.checkAfter))
+        .map((l) => ({ line: l, check: l.checkAfter! })),
+    [story.lines]
+  );
+  const [qIdx, setQIdx] = useState(0);
+  const [qSolved, setQSolved] = useState<Record<number, boolean>>({});
   const [wrongPick, setWrongPick] = useState<string | null>(null);
   const [praise, setPraise] = useState<Praise | null>(null);
-  // v7.0: Round 1 shows English on Line 1, fades out English on later lines with a "Show hint" button
-  const [showTranslations, setShowTranslations] = useState(false);
-  const [revealedLineHints, setRevealedLineHints] = useState<Record<string, boolean>>({});
-  const targetWordSet = useMemo(() => new Set(story.targetWords ?? []), [story.targetWords]);
 
-  // Finale Match Pairs state
+  // End-of-book Match Pairs state
   const [selectedGu, setSelectedGu] = useState<string | null>(null);
   const [matchedGu, setMatchedGu] = useState<Record<string, boolean>>({});
   const [wrongPairKey, setWrongPairKey] = useState<string | null>(null);
   const completedRef = useRef(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  // Touch swipe tracking for turning pages on phones
+  const touchStartX = useRef<number | null>(null);
+
+  const targetWordSet = useMemo(() => new Set(story.targetWords ?? []), [story.targetWords]);
   const shuffledRight = useMemo(
     () => shuffleDeterministic(story.matchPairs, story.levelId * 31 + 7),
     [story]
   );
 
-  const currentLine = story.lines[revealedCount - 1];
-  const pendingCheck =
-    phase === "reading" && currentLine?.checkAfter && !solvedChecks[currentLine.id]
-      ? currentLine.checkAfter
-      : null;
+  const currentLine = story.lines[pageIdx];
 
-  // Auto-play newly revealed line
+  // Auto-speak line when turning to a page
   useEffect(() => {
-    if (phase !== "reading") return;
-    const latest = story.lines[revealedCount - 1];
-    if (latest) {
-      void say(latest.gu);
+    if (phase === "reading" && currentLine) {
+      void say(currentLine.gu);
     }
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [phase, revealedCount, story.lines]);
+  }, [phase, pageIdx, currentLine]);
 
-  // Complete callback when done
   useEffect(() => {
     if (phase === "done" && !completedRef.current) {
       completedRef.current = true;
+      playVictoryFanfare();
       onComplete();
     }
   }, [phase, onComplete]);
 
-  const totalSteps = story.lines.length + 1; // lines + match finale
-  const completedSteps =
-    phase === "done"
-      ? totalSteps
-      : phase === "match"
-        ? story.lines.length + Object.keys(matchedGu).length / Math.max(1, story.matchPairs.length)
-        : Math.max(0.2, revealedCount - (pendingCheck ? 0.4 : 0));
-  const pct = Math.min(100, Math.round((completedSteps / totalSteps) * 100));
-
-  function handleWordTap(lineObj: StoryLine, idx: number, token: StoryWordToken) {
-    setActiveToken({ lineId: lineObj.id, idx, token });
-    void say(token.gu);
-
-    // If there's an active tap-word check on this line, tapping the right word solves it!
-    if (
-      lineObj.id === currentLine?.id &&
-      pendingCheck?.kind === "tap-word" &&
-      token.gu === pendingCheck.targetWordGu
-    ) {
-      setSolvedChecks((prev) => ({ ...prev, [lineObj.id]: true }));
-      setWrongPick(null);
-      setPraise(celebrateCorrect({ speakPraise: false }));
-    }
+  function openBook() {
+    playWhoosh();
+    void say(story.titleGu);
+    setCoverOpening(true);
+    setTimeout(() => {
+      setCoverOpening(false);
+      setPhase("reading");
+      setPageIdx(0);
+      setActiveToken(null);
+    }, 280);
   }
 
-  function handlePickOption(lineId: string, idx: number, correctIndex: number) {
-    if (idx === correctIndex) {
-      setSolvedChecks((prev) => ({ ...prev, [lineId]: true }));
-      setWrongPick(null);
-      setPraise(celebrateCorrect());
-    } else {
-      setWrongPick(lineId + "-" + idx);
-    }
-  }
-
-  function handleAdvance() {
+  function goNextPage() {
+    playWhoosh();
     setActiveToken(null);
-    setPraise(null);
-    setWrongPick(null);
-    if (revealedCount < story.lines.length) {
-      setRevealedCount((c) => c + 1);
+    setTurnDir("next");
+    if (pageIdx + 1 < story.lines.length) {
+      setPageIdx((i) => i + 1);
+    } else if (storyQuestions.length > 0) {
+      setPhase("questions");
+      setQIdx(0);
+      setWrongPick(null);
+      setPraise(null);
     } else {
       setPhase("match");
     }
   }
 
-  function handleMatchRight(pairGu: string) {
-    if (!selectedGu || matchedGu[pairGu]) return;
-    if (selectedGu === pairGu) {
-      const nextMatched = { ...matchedGu, [pairGu]: true };
-      setMatchedGu(nextMatched);
-      setSelectedGu(null);
-      setWrongPairKey(null);
-      setPraise(celebrateCorrect());
-      if (Object.keys(nextMatched).length === story.matchPairs.length) {
-        setTimeout(() => setPhase("done"), 650);
-      }
+  function goPrevPage() {
+    playWhoosh();
+    setActiveToken(null);
+    setTurnDir("prev");
+    if (pageIdx > 0) {
+      setPageIdx((i) => i - 1);
     } else {
-      setWrongPairKey(pairGu);
-      setTimeout(() => setWrongPairKey(null), 500);
+      setPhase("cover");
     }
   }
 
-  if (phase === "done") {
-    return (
-      <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5 py-6 text-center" data-testid="story-complete">
-        <Mascot mood="cheer" featherStyle={featherStyle} className="h-32 w-36" />
-        <div className="rounded-full bg-[#f3e8ff] px-4 py-1 text-xs font-bold uppercase tracking-wider text-[#9b51e0]">
-          📖 {story.badge} Complete!
-        </div>
-        <h2 className="text-2xl font-bold text-ink">{story.title}</h2>
-        <p className="gu text-xl font-bold text-[#1488c4]">{story.titleGu}</p>
-        <div className="flex items-center gap-3">
-          <span className="rounded-2xl border-2 border-[#ffc800] bg-[#fffbeb] px-4 py-2 text-base font-bold text-[#d97d00]">
-            +25 XP 💎
-          </span>
-          <span className="rounded-2xl border-2 border-[#a5ed6e] bg-[#e8f8dc] px-4 py-2 text-base font-bold text-[#46a302]">
-            Story Badge 🏅
-          </span>
-        </div>
-        {progress && (
-          <>
-            <QuestStrip progress={progress} />
-            <TomorrowTeaser progress={progress} />
-            <ParentShareLink />
-          </>
-        )}
-        <Button onClick={onExit} className="mt-2 w-full max-w-sm uppercase tracking-wider" data-testid="story-done-btn">
-          Continue
-        </Button>
-      </div>
-    );
+  function handleWordTap(idx: number, tok: StoryWordToken) {
+    setActiveToken({ idx, token: tok });
+    void say(tok.gu);
   }
 
+  function handleSwipeStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  }
+
+  function handleSwipeEnd(e: React.TouchEvent) {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const dx = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (dx < -45) goNextPage();
+    else if (dx > 45) goPrevPage();
+  }
+
+  function handleMatchRight(gu: string) {
+    if (!selectedGu || matchedGu[gu]) return;
+    if (selectedGu === gu) {
+      playPop();
+      const next = { ...matchedGu, [gu]: true };
+      setMatchedGu(next);
+      setSelectedGu(null);
+      setPraise(celebrateCorrect());
+      if (Object.keys(next).length === story.matchPairs.length) {
+        setTimeout(() => setPhase("done"), 500);
+      }
+    } else {
+      playWhoosh();
+      setWrongPairKey(gu);
+      setTimeout(() => setWrongPairKey(null), 420);
+    }
+  }
+
+  const totalSteps = story.lines.length + (storyQuestions.length > 0 ? 1 : 0) + 1;
+  const doneSteps =
+    phase === "cover"
+      ? 0
+      : phase === "reading"
+      ? pageIdx + 1
+      : phase === "questions"
+      ? story.lines.length + 0.5
+      : phase === "match"
+      ? totalSteps - 0.5
+      : totalSteps;
+  const pct = Math.max(8, Math.round((doneSteps / Math.max(1, totalSteps)) * 100));
+
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-28" data-testid="story-runner">
-      {/* Top Progress Bar */}
-      <div className="sticky top-0 z-20 flex items-center gap-3 bg-[#f9fafb]/95 py-2 backdrop-blur">
+    <div
+      data-testid="story-book-runner"
+      className="mx-auto flex min-h-[calc(100dvh-16px)] max-w-lg flex-col gap-3 px-4 pt-3"
+      style={{
+        paddingBottom: "calc(130px + env(safe-area-inset-bottom, 0px) + var(--host-badge-h, 0px))",
+      }}
+    >
+      {/* Clean Top Book Bar */}
+      <div className="sticky top-0 z-20 flex items-center gap-2.5 bg-[#f9fafb]/95 py-2 backdrop-blur">
         <button
           type="button"
           onClick={onExit}
-          aria-label="Close story"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#e5e7eb] bg-white text-soft hover:text-ink touch-manipulation"
+          aria-label="Back to Home"
+          data-testid="story-exit-btn"
+          className="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full border-2 border-[#e5e7eb] bg-white px-3 text-xs font-extrabold text-soft shadow-[0_2px_0_#e5e7eb] active:translate-y-0.5 touch-manipulation"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" /> Close
         </button>
-        {(revealedCount > 1 || phase === "match") && (
-          <button
-            type="button"
-            data-testid="story-back-btn"
-            onClick={() => {
-              if (phase === "match") {
-                setPhase("reading");
-              } else if (revealedCount > 1) {
-                setRevealedCount((c) => Math.max(1, c - 1));
-              }
-            }}
-            className="flex h-10 shrink-0 items-center gap-1 rounded-full border-2 border-[#c2e7ff] bg-[#eef9ff] px-3 text-xs font-extrabold text-[#1488c4] shadow-[0_2px_0_#c2e7ff] active:translate-y-0.5 touch-manipulation"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back
-          </button>
-        )}
-        <div className="h-4 flex-1 overflow-hidden rounded-full bg-[#e5e7eb]">
+
+        <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-[#e5e7eb]">
           <div
-            className="h-full rounded-full bg-[#58cc02] transition-all duration-300"
+            className="h-full rounded-full bg-[#ff9600] transition-all duration-300"
             style={{ width: pct + "%" }}
           />
         </div>
-        <span className="shrink-0 rounded-full bg-[#f3e8ff] px-2.5 py-1 text-xs font-bold text-[#9b51e0]">
+
+        <span className="shrink-0 rounded-full bg-[#fff5e4] px-2.5 py-1 text-xs font-extrabold text-[#c86d00]">
           {story.icon} {story.badge}
         </span>
       </div>
 
-      {/* Story Header */}
-      <div className="card flex items-center justify-between gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#f3e8ff] text-3xl">
-            {story.icon}
-          </div>
-          <div>
-            <div className="text-base font-bold text-ink">{story.title}</div>
-            <div className="gu text-sm font-bold text-[#9b51e0]">{story.titleGu}</div>
-            <div className="text-xs text-soft">Tap any dotted Gujarati word to hear &amp; translate it!</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowTranslations((v) => !v)}
-          className="shrink-0 rounded-xl border-2 border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs font-bold text-soft hover:text-ink touch-manipulation"
-        >
-          {showTranslations ? "Hide English" : "Show English"}
-        </button>
-      </div>
-
-      {/* v7.0: Highlighted Target Study Words bar (tap any word to hear it) */}
-      {story.targetWords && story.targetWords.length > 0 && (
+      {/* ================= PHASE 1: CLOSED PICTURE BOOK COVER ================= */}
+      {phase === "cover" && (
         <div
-          data-testid="story-target-words"
-          className="flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#ffd699] bg-[#fff8eb] px-3.5 py-2.5"
+          data-testid="story-book-cover"
+          className={cn(
+            "relative mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-r-3xl rounded-l-xl border-2 border-b-[6px] border-[#d97d00] bg-gradient-to-b from-[#fffbf2] via-[#fff5e4] to-[#ffe8c2] shadow-xl transition-all duration-300",
+            coverOpening && "scale-95 -rotate-2 opacity-60"
+          )}
         >
-          <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-[#c86d00]">
-            Study words:
-          </span>
-          {story.targetWords.map((w) => (
-            <button
-              key={w}
-              type="button"
-              onClick={() => void say(w)}
-              className="gu inline-flex items-center gap-1 rounded-full border border-[#ffbb55] bg-[#fff0cc] px-2.5 py-0.5 text-sm font-bold text-[#8a4700] transition active:scale-95 touch-manipulation"
+          {/* Decorative Book Spine on Left (pointer-events-none!) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-[#c86d00] via-[#e08b1a] to-transparent opacity-80"
+          />
+
+          <div className="flex flex-col items-center gap-4 px-6 pb-6 pt-5 pl-8 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#c86d00] shadow-sm">
+              <BookOpen className="h-3.5 w-3.5" /> Picture Book · {story.badge}
+            </span>
+
+            <StoryBookScene
+              storyId={story.id}
+              pageIdx={0}
+              icon={story.icon}
+              speakerEmoji={story.lines[0]?.emoji}
+              compact
+            />
+
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => void say(story.titleGu)}
+                className="gu inline-flex items-center gap-2 text-3xl font-bold text-[#7c3e00]"
+              >
+                <span>{story.titleGu}</span>
+                <Volume2 className="h-5 w-5 text-[#d97d00]" />
+              </button>
+              <h1 className="text-xl font-extrabold text-ink">{story.title}</h1>
+              <p className="text-xs font-bold text-soft">{story.subtitle}</p>
+            </div>
+
+            {story.targetWords && story.targetWords.length > 0 && (
+              <div
+                data-testid="story-target-words"
+                className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-[#ffd699] bg-white/85 px-3 py-2.5"
+              >
+                <span className="w-full text-[11px] font-extrabold uppercase tracking-wider text-[#c86d00]">
+                  Words you&apos;ll spot (tap to hear):
+                </span>
+                {story.targetWords.map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => void say(w)}
+                    className="gu inline-flex items-center gap-1 rounded-full border border-[#ffbb55] bg-[#fff3cc] px-3 py-1 text-sm font-bold text-[#8a4700] active:scale-95 touch-manipulation"
+                  >
+                    <span>{w}</span>
+                    <Volume2 className="h-3 w-3 text-[#c86d00]" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <Button
+              size="lg"
+              data-testid="open-book-btn"
+              onClick={openBook}
+              className="min-h-[54px] w-full text-base uppercase tracking-wider"
             >
-              <span>{w}</span>
-              <Volume2 className="h-3 w-3 text-[#c86d00]" />
-            </button>
-          ))}
+              <BookOpen className="h-5 w-5" /> Open Book <ArrowRight className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* READING PHASE */}
-      {phase === "reading" && (
-        <div className="flex flex-col gap-3.5">
-          {story.lines.slice(0, revealedCount).map((lineObj) => {
-            const isActiveLine = activeToken?.lineId === lineObj.id;
-            const check = lineObj.checkAfter;
-            const checkSolved = Boolean(solvedChecks[lineObj.id]);
+      {/* ================= PHASE 2: OPEN PICTURE BOOK PAGE ================= */}
+      {phase === "reading" && currentLine && (
+        <div
+          key={currentLine.id}
+          data-testid="story-book-page"
+          onTouchStart={handleSwipeStart}
+          onTouchEnd={handleSwipeEnd}
+          className={cn(
+            "story-in relative flex flex-col gap-3.5 overflow-hidden rounded-3xl border-2 border-b-[5px] border-[#e7d8b9] bg-[#fffdf7] p-4 pl-6 shadow-md",
+            turnDir === "next" ? "origin-left" : "origin-right"
+          )}
+        >
+          {/* Subtle open-book spine crease on left (pointer-events-none!) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#e7d8b9]/75 to-transparent"
+          />
 
-            return (
-              <div key={lineObj.id} className="story-in flex flex-col gap-2.5">
-                <div className="card flex flex-col gap-2.5 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eef9ff] text-xl">
-                        {lineObj.emoji}
+          {/* Page Header */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-[#fff5e4] px-3 py-1 text-xs font-extrabold text-[#c86d00]">
+              Page {pageIdx + 1} of {story.lines.length} · {currentLine.speaker}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void say(currentLine.gu)}
+                aria-label="Read page aloud"
+                className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-[#84d8ff] bg-[#ddf4ff] px-3 text-xs font-extrabold text-[#1488c4] active:translate-y-0.5 touch-manipulation"
+              >
+                <Volume2 className="h-4 w-4" /> Read
+              </button>
+              <button
+                type="button"
+                onClick={() => void saySlow(currentLine.gu)}
+                aria-label="Read slowly"
+                className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-[#e9cca3] bg-[#fff5e4] px-2.5 text-xs font-extrabold text-[#a85a00] active:translate-y-0.5 touch-manipulation"
+              >
+                <Turtle className="h-4 w-4" /> Slow
+              </button>
+            </div>
+          </div>
+
+          {/* Big Friendly Book Illustration on Top */}
+          <StoryBookScene
+            storyId={story.id}
+            pageIdx={pageIdx}
+            icon={story.icon}
+            speakerEmoji={currentLine.emoji}
+          />
+
+          {/* Optional Interactive Scene Action Beat */}
+          {currentLine.sceneAction && (
+            <button
+              type="button"
+              onClick={() => {
+                playPop();
+                setDoneActions((prev) => ({ ...prev, [currentLine.id]: true }));
+              }}
+              className={cn(
+                "flex items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-xs font-extrabold transition touch-manipulation",
+                doneActions[currentLine.id]
+                  ? "border-[#b8f28b] bg-[#f1fce8] text-[#46a302]"
+                  : "border-[#ffd699] bg-[#fff8eb] text-[#c86d00] active:scale-95"
+              )}
+            >
+              <span className="text-base">{currentLine.sceneAction.emoji}</span>
+              <span>
+                {doneActions[currentLine.id]
+                  ? currentLine.sceneAction.revealNote
+                  : currentLine.sceneAction.label}
+              </span>
+            </button>
+          )}
+
+          {/* Gujarati Story Text — Tap Any Word to Hear, Highlighted Target Words! */}
+          <div className="space-y-2 rounded-2xl border border-[#f3e5c8] bg-white p-3.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-soft">
+              Tap any word to hear it (gold words are from this unit!)
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2 leading-relaxed">
+              {currentLine.tokens.map((tok, idx) => {
+                const isSelected = activeToken?.idx === idx;
+                const isTarget = Boolean(tok.highlight || targetWordSet.has(tok.gu));
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    data-testid="story-word"
+                    data-word-gu={tok.gu}
+                    data-target-word={isTarget ? "true" : "false"}
+                    onClick={() => handleWordTap(idx, tok)}
+                    className={cn(
+                      "gu inline-flex items-baseline rounded-xl px-2.5 py-1.5 text-2xl font-bold transition touch-manipulation",
+                      isSelected
+                        ? "bg-[#ddf4ff] text-[#1488c4] ring-2 ring-[#1cb0f6]"
+                        : isTarget
+                        ? "border-2 border-[#ffbb55] bg-[#fff3cc] text-[#8a4700] shadow-[0_2px_0_#ffd699]"
+                        : "border-b-2 border-dotted border-[#84d8ff] text-ink hover:bg-[#f0f9ff]"
+                    )}
+                  >
+                    <span>{tok.gu}</span>
+                    {tok.punct && <span className="ml-0.5">{tok.punct}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Inline Word Meaning Popup when any word is tapped */}
+            {activeToken && (
+              <div
+                data-testid="word-tooltip"
+                className="story-in mt-2 flex items-center justify-between gap-3 rounded-2xl border-2 border-[#84d8ff] bg-[#eef9ff] px-3.5 py-2.5"
+              >
+                <div className="flex items-center gap-2.5">
+                  {activeToken.token.emoji && (
+                    <WordArt emoji={activeToken.token.emoji} gu={activeToken.token.gu} size="sm" />
+                  )}
+                  <div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="gu text-lg font-bold text-[#1488c4]">
+                        {activeToken.token.gu}
                       </span>
-                      <span className="text-xs font-bold uppercase tracking-wide text-soft">
-                        {lineObj.speaker}
+                      <span className="text-xs font-bold text-[#1488c4]/80">
+                        ({activeToken.token.latin})
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void say(lineObj.gu)}
-                        aria-label="Hear line"
-                        className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-[#84d8ff] bg-[#ddf4ff] px-3 text-xs font-bold text-[#1488c4] active:translate-y-0.5 touch-manipulation"
-                      >
-                        <Volume2 className="h-3.5 w-3.5" /> Hear
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void saySlow(lineObj.gu)}
-                        aria-label="Hear line slowly"
-                        className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-[#e9cca3] bg-[#fff5e4] px-2.5 text-xs font-bold text-ink active:translate-y-0.5 touch-manipulation"
-                      >
-                        <Turtle className="h-3.5 w-3.5 text-[#d97d00]" /> Slow
-                      </button>
-                    </div>
+                    <div className="text-sm font-extrabold text-ink">{activeToken.token.en}</div>
                   </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void say(activeToken.token.gu)}
+                  aria-label="Hear word again"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1cb0f6] text-white shadow-[0_2px_0_#1488c4]"
+                >
+                  <Volume2 className="h-5 w-5" />
+                </button>
+              </div>
+            )}
 
-                  {/* Tappable Gujarati Word Tokens (with target words highlighted) */}
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2 pt-1 leading-relaxed">
-                    {lineObj.tokens.map((tok, idx) => {
-                      const isSelected = isActiveLine && activeToken?.idx === idx;
-                      const isTarget = Boolean(tok.highlight || targetWordSet.has(tok.gu));
+            {/* English Helper Fade-Out: Page 1 visible; Pages 2+ behind "Show English hint" */}
+            <div className="pt-1">
+              {pageIdx === 0 || revealedHints[pageIdx] ? (
+                <div className="rounded-xl bg-[#f9fafb] px-3 py-2 text-xs">
+                  <div className="font-bold text-soft">{currentLine.latin}</div>
+                  <div className="font-semibold text-ink">{currentLine.en}</div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="story-hint-btn"
+                  onClick={() => setRevealedHints((prev) => ({ ...prev, [pageIdx]: true }))}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-[#e5e7eb] bg-white px-3.5 py-1.5 text-xs font-extrabold text-soft shadow-[0_2px_0_#e5e7eb] touch-manipulation"
+                >
+                  <Eye className="h-3.5 w-3.5" /> Show English hint
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="text-center text-[11px] font-bold text-soft">
+            Swipe page left/right or use the arrows below
+          </div>
+        </div>
+      )}
+
+      {/* ================= PHASE 3: END-OF-BOOK QUESTIONS ================= */}
+      {phase === "questions" && storyQuestions[qIdx] && (
+        <div data-testid="story-book-questions" className="story-in card flex flex-col gap-4 p-5">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#f3e8ff] px-3 py-1 text-xs font-extrabold text-[#7c3aed]">
+              <Sparkles className="h-3.5 w-3.5" /> Story Question {qIdx + 1} of {storyQuestions.length}
+            </span>
+          </div>
+
+          {(() => {
+            const { line, check } = storyQuestions[qIdx];
+            const solved = Boolean(qSolved[qIdx]);
+            return (
+              <>
+                <h2 className="text-lg font-extrabold text-ink">{check.promptEn}</h2>
+
+                {check.kind === "tap-word" ? (
+                  <div className="flex flex-wrap gap-2">
+                    {line.tokens.map((tok, i) => {
+                      const isRight = solved && tok.gu === check.targetWordGu;
+                      const isWrong = wrongPick === tok.gu;
                       return (
                         <button
-                          key={idx}
+                          key={i}
                           type="button"
-                          data-testid="story-word"
-                          data-word-gu={tok.gu}
-                          data-target-word={isTarget ? "true" : "false"}
-                          onClick={() => handleWordTap(lineObj, idx, tok)}
+                          disabled={solved}
+                          onClick={() => {
+                            void say(tok.gu);
+                            if (tok.gu === check.targetWordGu) {
+                              playPop();
+                              setQSolved((prev) => ({ ...prev, [qIdx]: true }));
+                              setWrongPick(null);
+                              setPraise(celebrateCorrect());
+                            } else {
+                              playWhoosh();
+                              setWrongPick(tok.gu);
+                            }
+                          }}
                           className={cn(
-                            "gu inline-flex items-baseline rounded-xl px-2 py-1 text-xl font-bold transition touch-manipulation",
-                            isSelected
-                              ? "bg-[#ddf4ff] text-[#1488c4] ring-2 ring-[#1cb0f6]"
-                              : isTarget
-                              ? "border-2 border-[#ffbb55] bg-[#fff3cc] text-[#8a4700] shadow-[0_2px_0_#ffd699]"
-                              : "border-b-2 border-dotted border-[#84d8ff] text-ink hover:bg-[#f0f9ff]"
+                            "gu min-h-[52px] rounded-2xl border-2 px-4 py-2 text-2xl font-bold transition touch-manipulation",
+                            isRight
+                              ? "border-[#58cc02] bg-[#f1fce8] text-[#46a302]"
+                              : isWrong
+                              ? "border-[#ff4b4b] bg-[#fff0f0] text-[#ff4b4b]"
+                              : "border-[#e5e7eb] bg-white text-ink shadow-[0_3px_0_#d1d5db]"
                           )}
                         >
-                          <span>{tok.gu}</span>
-                          {tok.punct && <span className="ml-0.5">{tok.punct}</span>}
+                          {tok.gu}
                         </button>
                       );
                     })}
                   </div>
-
-                  {/* Floating Duolingo-style Word Popup */}
-                  {isActiveLine && activeToken && (
-                    <div
-                      data-testid="word-tooltip"
-                      className="story-in flex items-center justify-between gap-3 rounded-2xl border-2 border-[#84d8ff] bg-[#eef9ff] px-3.5 py-2.5"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        {activeToken.token.emoji && (
-                          <WordArt emoji={activeToken.token.emoji} gu={activeToken.token.gu} size="sm" />
-                        )}
-                        <div>
-                          <div className="flex items-baseline gap-2">
-                            <span className="gu text-lg font-bold text-[#1488c4]">
-                              {activeToken.token.gu}
-                            </span>
-                            <span className="text-xs font-bold text-[#1488c4]/80">
-                              ({activeToken.token.latin})
-                            </span>
-                          </div>
-                          <div className="text-sm font-bold text-ink">{activeToken.token.en}</div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void say(activeToken.token.gu)}
-                        aria-label="Replay word"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1cb0f6] text-white active:scale-95 touch-manipulation"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-
-                  {showTranslations && (
-                    <div className="border-t border-[#f3f4f6] pt-2 text-xs font-medium text-soft">
-                      {lineObj.en}
-                    </div>
-                  )}
-
-                  {/* Interactive Scene Beat (#13) */}
-                  {lineObj.sceneAction && (
-                    <div className="pt-1">
-                      {!doneActions[lineObj.id] ? (
+                ) : (
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {check.options.map((opt, idx) => {
+                      const isRight = solved && idx === check.correctIndex;
+                      const isWrong = wrongPick === opt.label;
+                      return (
                         <button
+                          key={idx}
                           type="button"
-                          data-testid={`scene-action-${lineObj.id}`}
+                          disabled={solved}
                           onClick={() => {
-                            setDoneActions((prev) => ({ ...prev, [lineObj.id]: true }));
-                            setPraise(celebrateCorrect({ speakPraise: false }));
+                            if (opt.gu) void say(opt.gu);
+                            if (idx === check.correctIndex) {
+                              playPop();
+                              setQSolved((prev) => ({ ...prev, [qIdx]: true }));
+                              setWrongPick(null);
+                              setPraise(celebrateCorrect());
+                            } else {
+                              playWhoosh();
+                              setWrongPick(opt.label);
+                            }
                           }}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#ffc800] border-b-4 bg-[#fff8eb] px-4 py-2.5 text-xs font-extrabold text-[#b45309] transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+                          className={cn(
+                            "flex min-h-[54px] items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-extrabold transition touch-manipulation",
+                            isRight
+                              ? "border-[#58cc02] bg-[#f1fce8] text-[#46a302]"
+                              : isWrong
+                              ? "border-[#ff4b4b] bg-[#fff0f0] text-[#ff4b4b]"
+                              : "border-[#e5e7eb] bg-white text-ink shadow-[0_3px_0_#d1d5db]"
+                          )}
                         >
-                          <span className="text-base">{lineObj.sceneAction.emoji}</span>
-                          <span>{lineObj.sceneAction.label}</span>
+                          {opt.emoji && <span className="text-2xl">{opt.emoji}</span>}
+                          <span>{opt.label}</span>
                         </button>
-                      ) : (
-                        <div
-                          data-testid={`scene-action-done-${lineObj.id}`}
-                          className="story-in flex items-center gap-2.5 rounded-2xl border-2 border-[#a5ed6e] bg-[#f6ffed] px-3.5 py-2.5 text-xs"
-                        >
-                          <span className="text-lg">{lineObj.sceneAction.emoji}</span>
-                          <div>
-                            <div className="font-extrabold text-[#46a302]">✓ {lineObj.sceneAction.doneLabel}</div>
-                            <div className="font-medium text-ink">{lineObj.sceneAction.revealNote}</div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* On-Device Speak & Compare on latest scene (#14) */}
-                  {lineObj.id === currentLine?.id && (
-                    <SpeakCompare
-                      compact
-                      targetGu={isActiveLine && activeToken ? activeToken.token.gu : lineObj.gu}
-                      targetLatin={isActiveLine && activeToken ? activeToken.token.latin : lineObj.latin}
-                      className="mt-1"
-                    />
-                  )}
-                </div>
-
-                {/* Embedded Interactive Check */}
-                {check && lineObj.id === currentLine?.id && !checkSolved && (
-                  <div
-                    data-testid="story-check"
-                    className="story-in rounded-2xl border-2 border-[#ce82ff] bg-[#faf5ff] p-4"
-                  >
-                    <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9b51e0]">
-                      <Sparkles className="h-4 w-4" /> Quick Story Check
-                    </div>
-                    <p className="mb-3 text-base font-bold text-ink">{check.promptEn}</p>
-
-                    {check.kind === "tap-word" ? (
-                      <div className="flex flex-wrap gap-2">
-                        {lineObj.tokens
-                          .filter((t, i, arr) => arr.findIndex((x) => x.gu === t.gu) === i)
-                          .map((tok, i) => (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => {
-                                void say(tok.gu);
-                                if (tok.gu === check.targetWordGu) {
-                                  setSolvedChecks((prev) => ({ ...prev, [lineObj.id]: true }));
-                                  setWrongPick(null);
-                                  setPraise(celebrateCorrect({ speakPraise: false }));
-                                } else {
-                                  setWrongPick(lineObj.id + "-tw-" + i);
-                                }
-                              }}
-                              className={cn(
-                                "duo-choice gu px-3.5 py-2 text-lg font-bold touch-manipulation",
-                                wrongPick === lineObj.id + "-tw-" + i && "!border-[#ff4b4b] !bg-[#fff0f0]"
-                              )}
-                            >
-                              {tok.gu}
-                            </button>
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        {check.options.map((opt, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => handlePickOption(lineObj.id, idx, check.correctIndex)}
-                            className={cn(
-                              "duo-choice flex items-center justify-between gap-2 px-4 py-3 text-left touch-manipulation",
-                              wrongPick === lineObj.id + "-" + idx && "!border-[#ff4b4b] !bg-[#fff0f0]"
-                            )}
-                          >
-                            <span className="flex items-center gap-2 text-sm font-bold text-ink">
-                              {opt.emoji && <WordArt emoji={opt.emoji} gu={opt.gu} size="xs" />}
-                              <span>{opt.label}</span>
-                            </span>
-                            {opt.gu && (
-                              <span className="gu text-base font-bold text-[#1488c4]">{opt.gu}</span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                      );
+                    })}
                   </div>
                 )}
 
-                {check && checkSolved && (
-                  <div className="flex items-center gap-2 rounded-2xl border-2 border-[#a5ed6e] bg-[#e8f8dc] px-3.5 py-2 text-xs font-bold text-[#3f8f00]">
-                    <Check className="h-4 w-4 shrink-0" />
-                    <span>{check.explanation}</span>
+                {solved && (
+                  <div className="space-y-3 rounded-2xl border-2 border-[#b8f28b] bg-[#f1fce8] p-3.5">
+                    <div className="text-sm font-extrabold text-[#46a302]">✓ {check.explanation}</div>
+                    {praise && <PraiseBadge praise={praise} />}
+                    <Button
+                      size="lg"
+                      onClick={() => {
+                        setWrongPick(null);
+                        setPraise(null);
+                        if (qIdx + 1 < storyQuestions.length) {
+                          setQIdx((i) => i + 1);
+                        } else {
+                          setPhase("match");
+                        }
+                      }}
+                      className="min-h-[48px] w-full"
+                    >
+                      {qIdx + 1 < storyQuestions.length ? "Next Question" : "Play Word Match Finale"}{" "}
+                      <ArrowRight className="h-5 w-5" />
+                    </Button>
                   </div>
                 )}
-              </div>
+              </>
             );
-          })}
-          <div ref={bottomRef} />
+          })()}
         </div>
       )}
 
-      {/* MATCH THE STORY WORDS FINALE */}
+      {/* ================= PHASE 4: WORD MATCH FINALE ================= */}
       {phase === "match" && (
-        <div className="card story-in flex flex-col gap-4 p-4" data-testid="story-match-finale">
+        <div data-testid="story-book-match" className="story-in card flex flex-col gap-4 p-4">
           <div className="text-center">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#9b51e0]">
-              Story Finale · Match the Words!
-            </div>
-            <h3 className="text-lg font-bold text-ink">Tap a Gujarati word, then tap its meaning</h3>
+            <span className="rounded-full bg-[#fff5e4] px-3 py-1 text-xs font-extrabold text-[#c86d00]">
+              Book Finale · Match the Words
+            </span>
+            <h2 className="mt-1 text-lg font-extrabold text-ink">
+              Tap a Gujarati word, then its English match!
+            </h2>
           </div>
-          {praise && (
-            <div className="flex justify-center">
-              <PraiseBadge praise={praise} />
-            </div>
-          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-2.5">
               {story.matchPairs.map((pair) => {
                 const done = Boolean(matchedGu[pair.gu]);
-                const selected = selectedGu === pair.gu;
+                const sel = selectedGu === pair.gu;
                 return (
                   <button
                     key={pair.gu}
@@ -524,19 +617,21 @@ export function StoryRunner({
                       void say(pair.gu);
                     }}
                     className={cn(
-                      "duo-choice flex flex-col items-center justify-center p-3 text-center touch-manipulation",
-                      done && "!border-[#a5ed6e] !bg-[#e8f8dc] opacity-60",
-                      selected && "!border-[#1cb0f6] !bg-[#ddf4ff]"
+                      "gu flex min-h-[58px] items-center justify-center gap-1.5 rounded-2xl border-2 px-3 text-xl font-bold transition touch-manipulation",
+                      done
+                        ? "border-[#b8f28b] bg-[#f1fce8] text-[#46a302] opacity-70"
+                        : sel
+                        ? "border-[#1cb0f6] bg-[#eef9ff] text-[#1488c4] shadow-[0_3px_0_#1cb0f6]"
+                        : "border-[#e5e7eb] bg-white text-ink shadow-[0_3px_0_#d1d5db]"
                     )}
                   >
-                    <span className="gu text-xl font-bold text-ink">{pair.gu}</span>
-                    {isYoungTrack(kidId) && (
-                      <span className="text-xs font-semibold text-[#1488c4]">{pair.latin}</span>
-                    )}
+                    {done && <Check className="h-4 w-4" />}
+                    <span>{pair.gu}</span>
                   </button>
                 );
               })}
             </div>
+
             <div className="flex flex-col gap-2.5">
               {shuffledRight.map((pair) => {
                 const done = Boolean(matchedGu[pair.gu]);
@@ -548,13 +643,16 @@ export function StoryRunner({
                     disabled={done}
                     onClick={() => handleMatchRight(pair.gu)}
                     className={cn(
-                      "duo-choice flex items-center justify-center gap-2 p-3 text-center touch-manipulation",
-                      done && "!border-[#a5ed6e] !bg-[#e8f8dc] opacity-60",
-                      wrong && "!border-[#ff4b4b] !bg-[#fff0f0]"
+                      "flex min-h-[58px] items-center justify-center gap-1.5 rounded-2xl border-2 px-3 text-sm font-extrabold transition touch-manipulation",
+                      done
+                        ? "border-[#b8f28b] bg-[#f1fce8] text-[#46a302] opacity-70"
+                        : wrong
+                        ? "border-[#ff4b4b] bg-[#fff0f0] text-[#ff4b4b]"
+                        : "border-[#e5e7eb] bg-white text-ink shadow-[0_3px_0_#d1d5db]"
                     )}
                   >
-                    <WordArt emoji={pair.emoji} gu={pair.gu} size="xs" />
-                    <span className="text-sm font-bold text-ink">{pair.en}</span>
+                    <span>{pair.emoji}</span>
+                    <span>{pair.en}</span>
                   </button>
                 );
               })}
@@ -563,28 +661,71 @@ export function StoryRunner({
         </div>
       )}
 
-      {/* Bottom Sticky Continue Tray */}
-      {phase === "reading" && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#e5e7eb] bg-white/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-            {praise ? (
-              <PraiseBadge praise={praise} />
-            ) : (
-              <span className="text-xs font-bold text-soft">
-                Line {revealedCount} of {story.lines.length}
-              </span>
-            )}
+      {/* ================= PHASE 5: BOOK COMPLETE ================= */}
+      {phase === "done" && (
+        <div data-testid="story-complete" className="story-in flex flex-col items-center gap-4 py-4 text-center">
+          <Mascot mood="cheer" className="h-24 w-24" featherStyle={featherStyle} />
+          <div>
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#58cc02]">
+              Book Complete! +25 XP
+            </div>
+            <h2 className="mt-1 text-2xl font-extrabold text-ink">{story.title}</h2>
+            <div className="gu text-lg font-bold text-[#c86d00]">{story.titleGu}</div>
+          </div>
+          {progress && (
+            <div className="w-full space-y-2">
+              <QuestStrip progress={progress} />
+              <TomorrowTeaser progress={progress} />
+              <ParentShareLink />
+            </div>
+          )}
+          <div className="flex w-full gap-2.5 pt-2">
             <Button
-              onClick={handleAdvance}
-              disabled={Boolean(pendingCheck)}
-              data-testid="story-continue-btn"
-              className="min-w-[150px] uppercase tracking-wider"
+              size="lg"
+              variant="paper"
+              onClick={() => {
+                setPhase("cover");
+                setPageIdx(0);
+                setQSolved({});
+                setMatchedGu({});
+              }}
+              className="min-h-[50px] flex-1"
             >
-              {pendingCheck
-                ? "Answer Check"
-                : revealedCount < story.lines.length
-                  ? "Continue"
-                  : "Match Words"}
+              Read Again
+            </Button>
+            <Button size="lg" onClick={onExit} className="min-h-[50px] flex-1">
+              <Home className="h-4 w-4" /> Home
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= FIXED BOOK PAGE-TURN FOOTER (CLEAR OF NETLIFY BADGE!) ================= */}
+      {phase === "reading" && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#e7d8b9] bg-[#fffdf7]/95 px-4 pt-3 backdrop-blur"
+          style={{
+            paddingBottom: "calc(14px + env(safe-area-inset-bottom, 0px) + var(--host-badge-h, 0px))",
+          }}
+        >
+          <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+            <Button
+              size="md"
+              variant="paper"
+              data-testid="book-prev-btn"
+              onClick={goPrevPage}
+              className="min-h-[48px] flex-1"
+            >
+              <ArrowLeft className="h-5 w-5" /> {pageIdx === 0 ? "Cover" : "Back"}
+            </Button>
+            <Button
+              size="md"
+              data-testid="book-next-btn"
+              onClick={goNextPage}
+              className="min-h-[48px] flex-1"
+            >
+              {pageIdx + 1 < story.lines.length ? "Next Page" : "Story Quiz"}{" "}
+              <ArrowRight className="h-5 w-5" />
             </Button>
           </div>
         </div>

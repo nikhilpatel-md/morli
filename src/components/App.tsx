@@ -1057,6 +1057,29 @@ export function App() {
                 <ChevronRight className="h-5 w-5 shrink-0 text-[#d97d00]" />
               </button>
             )}
+              {/* v7.1: One big obvious Continue button to the next lesson */}
+              <button
+                type="button"
+                data-testid="home-continue-btn"
+                onClick={() => setActiveLessonId(recommended.id)}
+                className="flex min-h-[64px] w-full items-center justify-between gap-3 rounded-3xl border-2 border-b-[5px] border-[#46a302] bg-[#58cc02] px-5 py-3.5 text-left text-white shadow-sm transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl">
+                    {recommended.icon}
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-white/90">
+                      Continue Learning
+                    </div>
+                    <div className="text-base font-extrabold leading-tight">
+                      {recommended.code} · {recommended.title}
+                    </div>
+                  </div>
+                </div>
+                <Play className="h-6 w-6 shrink-0 fill-white" />
+              </button>
+
               {/* v7.0: My Name Jigsaw quick-launch card */}
               <button
                 type="button"
@@ -1494,7 +1517,7 @@ export function App() {
           />
         )}
         {/* v6.7: links to For parents, Privacy, and Terms */}
-        <div className="pb-24">
+        <div style={{ paddingBottom: "calc(110px + var(--host-badge-h, 0px))" }}>
           <SiteFooter compact />
         </div>
       </main>
@@ -1959,7 +1982,7 @@ export function App() {
                   setLetterSessionStartIdx(null);
                 }}
                 className={cn(
-                  "relative flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 py-2 text-[11px] font-bold transition touch-manipulation",
+                  "relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 py-2 text-[11px] font-bold transition touch-manipulation",
                   active
                     ? "border-[#84d8ff] bg-[#ddf4ff] text-[#1488c4]"
                     : "border-transparent text-soft hover:bg-[#f3f4f6]"

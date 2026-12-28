@@ -183,7 +183,8 @@ export function NameJigsaw({
   return (
     <div
       data-testid="name-jigsaw"
-      className="mx-auto flex max-w-lg flex-col gap-4 px-4 pb-24 pt-3"
+      className="mx-auto flex max-w-lg flex-col gap-4 px-4 pt-3"
+      style={{ paddingBottom: "calc(110px + var(--host-badge-h, 0px))" }}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

@@ -451,7 +451,10 @@ export function LessonRunner({
   if (!current) return null;
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-24px)] max-w-lg flex-col px-4 pb-36 pt-3">
+    <div
+      className="mx-auto flex min-h-[calc(100dvh-24px)] max-w-lg flex-col px-4 pt-3"
+      style={{ paddingBottom: "calc(170px + env(safe-area-inset-bottom, 0px) + var(--host-badge-h, 0px))" }}
+    >
       {/* DUOLINGO TOP PROGRESS HEADER */}
       <div className="mb-5 flex items-center gap-2">
         <button
@@ -1394,8 +1397,9 @@ export function LessonRunner({
       {feedback && (
         <div
           data-testid={feedback === "right" ? "feedback-right" : "feedback-wrong"}
+          style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px) + var(--host-badge-h, 0px))" }}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-40 border-t-2 px-4 py-4 shadow-2xl",
+            "fixed inset-x-0 bottom-0 z-40 border-t-2 px-4 pt-4 shadow-2xl",
             feedback === "right"
               ? "border-[#b8f28b] bg-[#d7ffb8]"
               : "border-[#ffc1c1] bg-[#ffdfe0]"
