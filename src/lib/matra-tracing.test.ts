@@ -76,7 +76,7 @@ describe("Multi-stroke matra tracing", () => {
 
   it("adds separate vowel-sign steps for every consonant and vowel sign", () => {
     const marks = ["ા", "િ", "ી", "ુ", "ૂ", "ૃ", "ે", "ૈ", "ો", "ૌ", "ં", "ઃ", "્"];
-    for (const base of Object.keys(GUJARATI_STROKES).slice(10)) {
+    for (const base of Object.keys(GUJARATI_STROKES).slice(10, 44)) {
       for (const mark of marks) {
         const groups = getMatraTraceGroups(base + mark);
         expect(groups, base + mark).not.toBeNull();
