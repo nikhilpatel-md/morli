@@ -860,6 +860,30 @@ export function App() {
         {/* LEARN TAB: WINDING DUOLINGO PATH WITH STORIES & UNIT GAMES */}
         {tab === "learn" && (
           <div className="flex flex-col gap-5 pb-6" data-testid="duolingo-path">
+              {/* v7.1: One big obvious Continue button to the next lesson */}
+              <button
+                type="button"
+                data-testid="home-continue-btn"
+                onClick={() => setActiveLessonId(recommended.id)}
+                className="flex min-h-[64px] w-full items-center justify-between gap-3 rounded-3xl border-2 border-b-[5px] border-[#46a302] bg-[#58cc02] px-5 py-3.5 text-left text-white shadow-sm transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl">
+                    {recommended.icon}
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-white/90">
+                      Continue Learning
+                    </div>
+                    <div className="text-base font-extrabold leading-tight">
+                      {recommended.code} · {recommended.title}
+                    </div>
+                  </div>
+                </div>
+                <Play className="h-6 w-6 shrink-0 fill-white" />
+              </button>
+
+
             {/* Forgiving Streak Reassurance Pill (#18) + Gem Shop Shortcut (#15) */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#ffe2c2] bg-[#fffaf2] px-3.5 py-2.5">
               <div className="flex items-center gap-2 text-xs font-bold text-[#9a4d00]" data-testid="forgiving-streak-badge">
@@ -1057,29 +1081,6 @@ export function App() {
                 <ChevronRight className="h-5 w-5 shrink-0 text-[#d97d00]" />
               </button>
             )}
-              {/* v7.1: One big obvious Continue button to the next lesson */}
-              <button
-                type="button"
-                data-testid="home-continue-btn"
-                onClick={() => setActiveLessonId(recommended.id)}
-                className="flex min-h-[64px] w-full items-center justify-between gap-3 rounded-3xl border-2 border-b-[5px] border-[#46a302] bg-[#58cc02] px-5 py-3.5 text-left text-white shadow-sm transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl">
-                    {recommended.icon}
-                  </span>
-                  <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-white/90">
-                      Continue Learning
-                    </div>
-                    <div className="text-base font-extrabold leading-tight">
-                      {recommended.code} · {recommended.title}
-                    </div>
-                  </div>
-                </div>
-                <Play className="h-6 w-6 shrink-0 fill-white" />
-              </button>
-
               {/* v7.0: My Name Jigsaw quick-launch card */}
               <button
                 type="button"
