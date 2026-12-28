@@ -336,7 +336,7 @@ export function addChildProfile(
 export function updateChildProfile(
   state: StoredState,
   childId: string,
-  patch: Partial<Pick<ChildProfile, "name" | "age" | "track" | "avatar" | "color" | "progress">>
+  patch: Partial<Pick<ChildProfile, "name" | "gujaratiName" | "age" | "track" | "avatar" | "color" | "progress">>
 ): StoredState {
   return {
     ...state,

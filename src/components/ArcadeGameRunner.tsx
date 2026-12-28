@@ -22,6 +22,9 @@ import { KiteCatchGame } from "./games/KiteCatchGame";
 import { MemoryFlipGame } from "./games/MemoryFlipGame";
 import { PeacockGardenGame } from "./games/PeacockGardenGame";
 import { WordRocketGame } from "./games/WordRocketGame";
+import { MatraMagnetGame } from "./games/MatraMagnetGame";
+import { SoundMatchGame } from "./games/SoundMatchGame";
+import { LetterCatchGame } from "./games/LetterCatchGame";
 import { TomorrowTeaser } from "./StickerAlbum";
 import { QuestStrip } from "./DailyQuests";
 import { ParentShareLink } from "./ShareMorli";
@@ -99,7 +102,9 @@ export function ArcadeGameRunner({
       ? Math.max(1, Math.floor(memoryCards.length / 2))
       : gameId === "word-rocket"
         ? Math.max(1, rocketRounds.length)
-        : 8;
+        : gameId === "matra-magnet" || gameId === "letter-catch"
+          ? 6
+          : 8;
 
   function handleGameFinish(finalScore: number, mistakes: number) {
     const stars = computeStars(Math.max(1, totalSteps - mistakes), totalSteps);
@@ -301,6 +306,44 @@ export function ArcadeGameRunner({
           key={playNonce}
           cards={memoryCards}
           young={young}
+          onProgress={(step, sc, cb) => {
+            setStepDone(step);
+            setScore(sc);
+            setCombo(cb);
+          }}
+          onFinish={handleGameFinish}
+        />
+      )}
+
+      {gameId === "matra-magnet" && (
+        <MatraMagnetGame
+          key={playNonce}
+          onProgress={(step, sc, cb) => {
+            setStepDone(step);
+            setScore(sc);
+            setCombo(cb);
+          }}
+          onFinish={handleGameFinish}
+        />
+      )}
+
+      {gameId === "sound-match" && (
+        <SoundMatchGame
+          key={playNonce}
+          pool={pool}
+          onProgress={(step, sc, cb) => {
+            setStepDone(step);
+            setScore(sc);
+            setCombo(cb);
+          }}
+          onFinish={handleGameFinish}
+        />
+      )}
+
+      {gameId === "letter-catch" && (
+        <LetterCatchGame
+          key={playNonce}
+          pool={pool}
           onProgress={(step, sc, cb) => {
             setStepDone(step);
             setScore(sc);

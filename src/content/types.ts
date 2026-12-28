@@ -14,6 +14,8 @@ export function isYoungTrack(trackOrKid: KidId): boolean {
 export type ChildProfile = {
   id: string;
   name: string;
+  /** Optional parent-edited Gujarati spelling for the Name Jigsaw */
+  gujaratiName?: string;
   age: number;
   track: ChildTrack;
   avatar: string;
@@ -105,6 +107,45 @@ export type ComprehensionQuestion = {
   correctIndex: number;
 };
 
+
+export type ExplanationCard = {
+  id: string;
+  badge: string;
+  title: string;
+  body: string;
+  tip?: string;
+  examples: { gu: string; latin: string; en: string; emoji?: string }[];
+};
+
+export type SpellingGrammarTask = {
+  id: string;
+  kind: "spelling-pick" | "fix-sentence" | "punctuation-pick" | "order-words";
+  promptEn: string;
+  /** Optional Gujarati prompt or sentence with blank */
+  promptGu?: string;
+  /** Optional spoken Gujarati audio for the prompt */
+  sayGu?: string;
+  options?: { gu: string; latin: string; en?: string }[];
+  correctIndex?: number;
+  /** For order-words tasks */
+  tiles?: string[];
+  gu?: string;
+  latin?: string;
+  en?: string;
+  explanation: string;
+};
+
+export type WordBankEntry = {
+  id: string;
+  gu: string;
+  latin: string;
+  en: string;
+  emoji: string;
+  levelId: number;
+  groupTag: string;
+  groupLabel: string;
+};
+
 export type Lesson = {
   id: string;
   levelId: number;
@@ -127,6 +168,12 @@ export type Lesson = {
   sentences: SentenceTask[];
   /** Optional grammar choice. */
   grammar?: GrammarTask;
+  /** Short kid-friendly explanation cards taught before they are quizzed (v7.0). */
+  explanations?: ExplanationCard[];
+  /** Spelling, punctuation, sentence-fix, and word-order tasks following explanations (v7.0). */
+  spellingGrammar?: SpellingGrammarTask[];
+  /** Optional consonant for an interactive Barakhadi matra-change ladder inside this lesson (v7.0). */
+  matraDrillConsonant?: string;
 };
 
 export type Level = {
@@ -153,6 +200,8 @@ export type StoryWordToken = {
   en: string;
   emoji?: string;
   punct?: string;
+  /** True when this word is a target study word highlighted in the story (v7.0). */
+  highlight?: boolean;
 };
 
 export type StoryCheck =
@@ -205,6 +254,8 @@ export type Story = {
   subtitle: string;
   icon: string;
   badge: string;
+  /** Target study words highlighted across the story (v7.0). */
+  targetWords?: string[];
   lines: StoryLine[];
   matchPairs: StoryMatchPair[];
 };
@@ -214,7 +265,10 @@ export type ArcadeGameId =
   | "memory-flip"
   | "kite-catch"
   | "picture-dash"
-  | "word-rocket";
+  | "word-rocket"
+  | "matra-magnet"
+  | "sound-match"
+  | "letter-catch";
 
 export type ArcadeGameStats = {
   bestScore: number;

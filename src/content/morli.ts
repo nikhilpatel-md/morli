@@ -134,6 +134,8 @@ export function letterWithWordSay(letter: LetterInfo): string {
 import { stickerSpokenLines } from "@/content/stickers";
 import { questSpokenLines } from "@/content/quests";
 import { milestoneSpokenLines } from "@/content/milestones";
+import { wordBankSpokenLines, WORD_BANK } from "@/content/word-bank";
+import { matraDrillSpokenLines } from "@/content/matra-drills";
 
 export function allSpoken(): string[] {
   const seen = new Set<string>();
@@ -144,6 +146,8 @@ export function allSpoken(): string[] {
   for (const line of stickerSpokenLines()) add(line);
   for (const line of questSpokenLines()) add(line);
   for (const line of milestoneSpokenLines()) add(line);
+  for (const line of wordBankSpokenLines()) add(line);
+  for (const line of matraDrillSpokenLines()) add(line);
   add("અભિનંદન! તમને નવું પ્રમાણપત્ર મળ્યું!"); // v6.6 certificate celebration
   add(CHEER.gu);
   for (const word of PRAISE_WORDS) add(word);
@@ -171,6 +175,17 @@ export function allSpoken(): string[] {
     }
     if (lesson.grammar) {
       for (const opt of lesson.grammar.options) add(opt.gu);
+    }
+    for (const exp of lesson.explanations ?? []) {
+      for (const ex of exp.examples) add(ex.gu);
+    }
+    for (const sg of lesson.spellingGrammar ?? []) {
+      if (sg.sayGu) add(sg.sayGu);
+      if (sg.gu) add(sg.gu);
+      for (const t of sg.tiles ?? []) add(t);
+      for (const opt of sg.options ?? []) {
+        if (/[\u0A80-\u0AFF]/.test(opt.gu)) add(opt.gu);
+      }
     }
   }
   for (const story of STORIES) {
@@ -260,6 +275,19 @@ export function allShown(): string[] {
   }
   for (const item of SHOP_ITEMS) {
     list.push(item.name, item.gu, item.description);
+  }
+  for (const w of WORD_BANK) {
+    list.push(w.gu, w.latin, w.en, w.groupLabel);
+  }
+  for (const lesson of ALL_LESSONS) {
+    for (const exp of lesson.explanations ?? []) {
+      list.push(exp.badge, exp.title, exp.body, exp.tip ?? "");
+      for (const ex of exp.examples) list.push(ex.gu, ex.latin, ex.en);
+    }
+    for (const sg of lesson.spellingGrammar ?? []) {
+      list.push(sg.promptEn, sg.explanation, sg.promptGu ?? "", sg.gu ?? "", sg.en ?? "");
+      for (const opt of sg.options ?? []) list.push(opt.gu, opt.latin, opt.en ?? "");
+    }
   }
   return list;
 }

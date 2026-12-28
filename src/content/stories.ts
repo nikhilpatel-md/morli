@@ -28,6 +28,7 @@ const LEVELS_REF: Level[] = [LEVEL_0, LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_
 export const STORIES: Story[] = [
   {
     id: "story-u1",
+    targetWords: ["સફરજન","અનાર","આમ","અમર"],
     levelId: 0,
     title: "Morli's Lost Apple",
     titleGu: "મોરલીનું સફરજન",
@@ -147,6 +148,7 @@ export const STORIES: Story[] = [
   },
   {
     id: "story-u2",
+    targetWords: ["મોર","ગાય","ઘર","જગ"],
     levelId: 1,
     title: "The Singing Peacock",
     titleGu: "ગાતો મોર",
@@ -267,6 +269,7 @@ export const STORIES: Story[] = [
   },
   {
     id: "story-u3",
+    targetWords: ["મામા","લાડુ","દડો","ધન"],
     levelId: 2,
     title: "Mama's Sweet Surprise",
     titleGu: "મામાની મીઠાઈ",
@@ -389,6 +392,7 @@ export const STORIES: Story[] = [
   },
   {
     id: "story-u4",
+    targetWords: ["પતંગ","ફળ","પવન","કમળ"],
     levelId: 3,
     title: "The Colorful Kite",
     titleGu: "રંગીન પતંગ",
@@ -507,6 +511,7 @@ export const STORIES: Story[] = [
   },
   {
     id: "story-u5",
+    targetWords: ["કેરી","પાણી","ફૂલ","દાદી"],
     levelId: 4,
     title: "Where is the Mango?",
     titleGu: "કેરી ક્યાં છે?",
@@ -619,6 +624,7 @@ export const STORIES: Story[] = [
   },
   {
     id: "story-u6",
+    targetWords: ["બા","રોટલી","શાક","દૂધ"],
     levelId: 5,
     title: "Baa's Warm Dinner",
     titleGu: "બાનું ગરમ ભોજન",

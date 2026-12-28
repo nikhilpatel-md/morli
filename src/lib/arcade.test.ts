@@ -21,6 +21,9 @@ describe("Morli v5.5 Games Arcade", () => {
       "kite-catch",
       "picture-dash",
       "word-rocket",
+      "matra-magnet",
+      "sound-match",
+      "letter-catch",
     ]);
   });
 

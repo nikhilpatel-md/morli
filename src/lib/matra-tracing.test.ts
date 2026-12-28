@@ -22,11 +22,15 @@ describe("Multi-stroke matra tracing", () => {
   it("asks the child to write the full vowel-sign form in every matra lesson", () => {
     const expected: Record<string, string[]> = {
       "u5-1": ["મા", "કા"],
-      "u5-2": ["પી", "કિ"],
-      "u5-3": ["ફૂ", "ડુ"],
-      "u5-4": ["કે", "મો"],
-      "u5-5": ["શા", "બા"],
-      "u5-6": ["મા"],
+      "u5-2": ["કિ", "દિ"],
+      "u5-2b": ["પી", "પા"],
+      "u5-3": ["ડુ", "કુ"],
+      "u5-3b": ["ફૂ", "દૂ"],
+      "u5-4": ["કે", "પૈ"],
+      "u5-4b": ["મો", "રો"],
+      "u5-4c": ["કં", "રં"],
+      "u5-5": ["બા", "શા"],
+      "u5-6": ["કા"],
     };
     for (const kid of ["young", "reader"]) {
       for (const [id, chars] of Object.entries(expected)) {

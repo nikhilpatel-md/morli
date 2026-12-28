@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Sparkles, Turtle, Volume2, X } from "lucide-react";
+import { ArrowLeft, Check, Eye, Sparkles, Turtle, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isYoungTrack, type KidId, type KidProgress, type Story, type StoryLine, type StoryWordToken } from "@/content/types";
 import { cn } from "@/lib/cn";
@@ -50,7 +50,10 @@ export function StoryRunner({
   const [doneActions, setDoneActions] = useState<Record<string, boolean>>({});
   const [wrongPick, setWrongPick] = useState<string | null>(null);
   const [praise, setPraise] = useState<Praise | null>(null);
-  const [showTranslations, setShowTranslations] = useState(isYoungTrack(kidId));
+  // v7.0: Round 1 shows English on Line 1, fades out English on later lines with a "Show hint" button
+  const [showTranslations, setShowTranslations] = useState(false);
+  const [revealedLineHints, setRevealedLineHints] = useState<Record<string, boolean>>({});
+  const targetWordSet = useMemo(() => new Set(story.targetWords ?? []), [story.targetWords]);
 
   // Finale Match Pairs state
   const [selectedGu, setSelectedGu] = useState<string | null>(null);
@@ -194,6 +197,22 @@ export function StoryRunner({
         >
           <X className="h-5 w-5" />
         </button>
+        {(revealedCount > 1 || phase === "match") && (
+          <button
+            type="button"
+            data-testid="story-back-btn"
+            onClick={() => {
+              if (phase === "match") {
+                setPhase("reading");
+              } else if (revealedCount > 1) {
+                setRevealedCount((c) => Math.max(1, c - 1));
+              }
+            }}
+            className="flex h-10 shrink-0 items-center gap-1 rounded-full border-2 border-[#c2e7ff] bg-[#eef9ff] px-3 text-xs font-extrabold text-[#1488c4] shadow-[0_2px_0_#c2e7ff] active:translate-y-0.5 touch-manipulation"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back
+          </button>
+        )}
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-[#e5e7eb]">
           <div
             className="h-full rounded-full bg-[#58cc02] transition-all duration-300"
@@ -225,6 +244,29 @@ export function StoryRunner({
           {showTranslations ? "Hide English" : "Show English"}
         </button>
       </div>
+
+      {/* v7.0: Highlighted Target Study Words bar (tap any word to hear it) */}
+      {story.targetWords && story.targetWords.length > 0 && (
+        <div
+          data-testid="story-target-words"
+          className="flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#ffd699] bg-[#fff8eb] px-3.5 py-2.5"
+        >
+          <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-[#c86d00]">
+            Study words:
+          </span>
+          {story.targetWords.map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => void say(w)}
+              className="gu inline-flex items-center gap-1 rounded-full border border-[#ffbb55] bg-[#fff0cc] px-2.5 py-0.5 text-sm font-bold text-[#8a4700] transition active:scale-95 touch-manipulation"
+            >
+              <span>{w}</span>
+              <Volume2 className="h-3 w-3 text-[#c86d00]" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* READING PHASE */}
       {phase === "reading" && (
@@ -266,21 +308,25 @@ export function StoryRunner({
                     </div>
                   </div>
 
-                  {/* Tappable Gujarati Word Tokens */}
+                  {/* Tappable Gujarati Word Tokens (with target words highlighted) */}
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2 pt-1 leading-relaxed">
                     {lineObj.tokens.map((tok, idx) => {
                       const isSelected = isActiveLine && activeToken?.idx === idx;
+                      const isTarget = Boolean(tok.highlight || targetWordSet.has(tok.gu));
                       return (
                         <button
                           key={idx}
                           type="button"
                           data-testid="story-word"
                           data-word-gu={tok.gu}
+                          data-target-word={isTarget ? "true" : "false"}
                           onClick={() => handleWordTap(lineObj, idx, tok)}
                           className={cn(
                             "gu inline-flex items-baseline rounded-xl px-2 py-1 text-xl font-bold transition touch-manipulation",
                             isSelected
                               ? "bg-[#ddf4ff] text-[#1488c4] ring-2 ring-[#1cb0f6]"
+                              : isTarget
+                              ? "border-2 border-[#ffbb55] bg-[#fff3cc] text-[#8a4700] shadow-[0_2px_0_#ffd699]"
                               : "border-b-2 border-dotted border-[#84d8ff] text-ink hover:bg-[#f0f9ff]"
                           )}
                         >

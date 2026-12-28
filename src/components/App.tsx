@@ -14,6 +14,7 @@ import { Download,
   KeyRound,
   Lock,
   Play,
+  Puzzle,
   RefreshCw,
   Settings2,
   ShieldCheck,
@@ -94,6 +95,8 @@ import { WordArt } from "./WordArt";
 import { ArcadeGameRunner } from "./ArcadeGameRunner";
 import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
+import { NameJigsaw } from "./NameJigsaw";
+import { WordBankView } from "./WordBankView";
 import { GemShopModal } from "./GemShopModal";
 import { DailyStickerCard, StickerAlbumModal, StickerCelebration } from "./StickerAlbum";
 import { CertificateCelebration, MyCertificatesModal } from "./Certificates";
@@ -113,7 +116,7 @@ import { StoryRunner } from "./StoryRunner";
 import { UnitGameRunner } from "./UnitGameRunner";
 import { Button } from "./ui/button";
 
-type TabId = "learn" | "games" | "letters" | "stories" | "review";
+type TabId = "learn" | "words" | "games" | "letters" | "stories" | "review";
 
 const UNIT_THEMES = [
   { bg: "#58cc02", shadow: "#46a302", ring: "#b8f28b", softBg: "#f1fce8" },
@@ -177,6 +180,7 @@ export function App() {
   const [activeArcadeGameId, setActiveArcadeGameId] = useState<ArcadeGameId | null>(null);
   const [activeFestivalId, setActiveFestivalId] = useState<FestivalId | null>(null);
   const [showGemShop, setShowGemShop] = useState(false);
+  const [showNameJigsaw, setShowNameJigsaw] = useState(false);
   const [showStickerAlbum, setShowStickerAlbum] = useState(false);
   const [celebrateStickerId, setCelebrateStickerId] = useState<string | null>(null);
   const [milestonePage, setMilestonePage] = useState<BonusPage | null>(null);
@@ -684,6 +688,18 @@ export function App() {
   }
 
   // ACTIVE STORY RUNNER
+  if (showNameJigsaw && activeChild) {
+    return (
+      <NameJigsaw
+        child={activeChild}
+        onSaveGujaratiName={(guName) => {
+          setState((prev) => updateChildProfile(prev, activeChild.id, { gujaratiName: guName }));
+        }}
+        onClose={() => setShowNameJigsaw(false)}
+      />
+    );
+  }
+
   if (activeStoryId && STORY_BY_ID[activeStoryId]) {
     const story = STORY_BY_ID[activeStoryId];
     return (
@@ -1240,10 +1256,18 @@ export function App() {
                             />
                           )}
                         </button>
-                        <div className="mt-1.5 max-w-[136px] text-center">
+                        <div className="mt-1.5 max-w-[160px] text-center">
                           <div className="truncate text-xs font-bold text-ink">
                             {checkLesson.code} {checkLesson.title}
                           </div>
+                          <button
+                            type="button"
+                            data-testid={"practice-again-" + level.id}
+                            onClick={() => setActiveLessonId(regularLessons[0]?.id ?? checkLesson.id)}
+                            className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#e5e7eb] bg-white px-2.5 py-0.5 text-[10px] font-extrabold text-soft hover:text-ink"
+                          >
+                            <RefreshCw className="h-2.5 w-2.5" /> Practice again
+                          </button>
                         </div>
                       </div>
                     )}
@@ -1419,7 +1443,17 @@ export function App() {
           </div>
         )}
 
-        {/* REVIEW TAB */}
+        {/* WORDS TAB (v7.0 Word Bank + Tap to Hear + Hint Fade Drill) */}
+        {tab === "words" && (
+          <WordBankView
+            maxUnlockedLevel={Math.max(
+              1,
+              ...LEVELS.filter((lv) => levelCompletion(kidProgress, lv.id).done > 0).map((lv) => lv.id)
+            )}
+          />
+        )}
+
+        {/* GAMES TAB */}
         {tab === "games" && (
           <GamesHub
             childName={activeChild.name}
@@ -1884,13 +1918,14 @@ export function App() {
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + var(--host-badge-h, 0px))",
         }}
       >
-        <div className="mx-auto grid max-w-xl grid-cols-4 gap-1.5 px-2.5 py-2">
+        <div className="mx-auto grid max-w-xl grid-cols-5 gap-1 px-2 py-2">
           {(
             [
               { id: "learn", label: "Learn", icon: Compass },
+              { id: "words", label: "Words", icon: Sparkles },
+              { id: "stories", label: "Stories", icon: BookHeart },
               { id: "games", label: "Games", icon: Gamepad2 },
               { id: "letters", label: "Letters", icon: BookOpen },
-              { id: "stories", label: "Stories", icon: BookHeart },
             ] as const
           ).map((item) => {
             const Icon = item.icon;

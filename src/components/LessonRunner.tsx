@@ -1,8 +1,12 @@
 "use client";
 
 import {
+  ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
+  Eye,
+  Lightbulb,
   CheckCircle2,
   RotateCcw,
   Sparkles,
@@ -56,13 +60,36 @@ export function LessonRunner({
   const latinMeet = getLatinMode(kidId, progress, lesson, false);
   const latinPractice = getLatinMode(kidId, progress, lesson, true);
 
+  type SavedStep = {
+    feedback: "right" | "wrong" | null;
+    pickedId: string | null;
+    matchedPairs: Record<string, boolean>;
+    pickedTileIdxs: number[];
+    hintShown: boolean;
+    hintUsed: boolean;
+    sgPickedIdx: number | null;
+    matraPickedGu: string | null;
+    wrongMsg: string;
+  };
+
   const [exIdx, setExIdx] = useState(0);
+  const [maxReachedIdx, setMaxReachedIdx] = useState(0);
+  const [savedSteps, setSavedSteps] = useState<Record<number, SavedStep>>({});
   const [done, setDone] = useState(false);
   const [mistakes, setMistakes] = useState(0);
   const [feedback, setFeedback] = useState<"right" | "wrong" | null>(null);
   const [praise, setPraise] = useState<Praise | null>(null);
   const [wrongMsg, setWrongMsg] = useState<string>("");
   const [pickedId, setPickedId] = useState<string | null>(null);
+
+  // English hint fade-out state (v7.0)
+  const [hintShown, setHintShown] = useState(false);
+  const [hintUsed, setHintUsed] = useState(false);
+
+  // Spelling/Grammar & Matra Ladder state (v7.0)
+  const [sgPickedIdx, setSgPickedIdx] = useState<number | null>(null);
+  const [matraPickedGu, setMatraPickedGu] = useState<string | null>(null);
+  const [activeMatraStep, setActiveMatraStep] = useState<string | null>(null);
 
   // Match Pairs state
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
@@ -71,6 +98,9 @@ export function LessonRunner({
 
   // Build state
   const [pickedTileIdxs, setPickedTileIdxs] = useState<number[]>([]);
+
+  // Prevent double-counting XP, spaced hits, mistakes, or praise when going back
+  const scoredIdxRef = useRef<Set<number>>(new Set());
 
   // Trace state (managed per-letter inside ProgressiveTrace)
 
@@ -89,16 +119,24 @@ export function LessonRunner({
   // Reset when lesson changes
   useEffect(() => {
     setExIdx(0);
+    setMaxReachedIdx(0);
+    setSavedSteps({});
     setDone(false);
     setMistakes(0);
     setFeedback(null);
     setPraise(null);
     setWrongMsg("");
     setPickedId(null);
+    setHintShown(false);
+    setHintUsed(false);
+    setSgPickedIdx(null);
+    setMatraPickedGu(null);
+    setActiveMatraStep(null);
     setSelectedLeft(null);
     setMatchedPairs({});
     setShakeRightId(null);
     setPickedTileIdxs([]);
+    scoredIdxRef.current = new Set();
     completedRef.current = false;
     clearWrongAudioTimer();
   }, [lesson.id]);
@@ -114,6 +152,9 @@ export function LessonRunner({
     if (current.kind === "meaning-pick") return itemSpoken(current.target);
     if (current.kind === "trace") return current.sayText;
     if (current.kind === "build") return current.task.gu;
+    if (current.kind === "explanation") return current.card.examples[0]?.gu;
+    if (current.kind === "matra-ladder") return current.targetStep.gu;
+    if (current.kind === "spelling-grammar") return current.task.sayGu ?? current.task.gu;
     return undefined;
   }, [done, current]);
 
@@ -138,10 +179,17 @@ export function LessonRunner({
     return shuf;
   }, [current, exIdx, lesson.levelId]);
 
-  // Scrambled tiles for Build
+  // Scrambled tiles for Build & SpellingGrammar order-words
   const scrambledBuildTiles = useMemo(() => {
-    if (!current || current.kind !== "build") return [];
-    const indexed = current.task.tiles.map((text, idx) => ({ text, idx }));
+    if (!current) return [];
+    const tiles =
+      current.kind === "build"
+        ? current.task.tiles
+        : current.kind === "spelling-grammar" && current.task.kind === "order-words"
+        ? current.task.tiles ?? []
+        : [];
+    if (tiles.length === 0) return [];
+    const indexed = tiles.map((text, idx) => ({ text, idx }));
     const shuf = shuffleSeeded(indexed, exIdx * 43 + lesson.levelId * 11 + 3);
     if (shuf.length >= 2 && shuf.every((t, i) => t.idx === i)) {
       [shuf[0], shuf[1]] = [shuf[1], shuf[0]];
@@ -149,19 +197,68 @@ export function LessonRunner({
     return shuf;
   }, [current, exIdx, lesson.levelId]);
 
-  function advance() {
+  function snapshotCurrent(): SavedStep {
+    return {
+      feedback,
+      pickedId,
+      matchedPairs,
+      pickedTileIdxs,
+      hintShown,
+      hintUsed,
+      sgPickedIdx,
+      matraPickedGu,
+      wrongMsg,
+    };
+  }
+
+  function navigateTo(targetIdx: number) {
     clearWrongAudioTimer();
-    setFeedback(null);
+    const snap = snapshotCurrent();
+    const nextSaved = { ...savedSteps, [exIdx]: snap };
+    setSavedSteps(nextSaved);
+    const restored = nextSaved[targetIdx];
+    setExIdx(targetIdx);
+    setMaxReachedIdx((m) => Math.max(m, targetIdx));
     setPraise(null);
-    setWrongMsg("");
-    setPickedId(null);
     setSelectedLeft(null);
-    setMatchedPairs({});
     setShakeRightId(null);
-    setPickedTileIdxs([]);
-    if (exIdx + 1 < queue.length) {
-      setExIdx((i) => i + 1);
+    setActiveMatraStep(null);
+    if (restored) {
+      setFeedback(restored.feedback);
+      setPickedId(restored.pickedId);
+      setMatchedPairs(restored.matchedPairs);
+      setPickedTileIdxs(restored.pickedTileIdxs);
+      setHintShown(restored.hintShown);
+      setHintUsed(restored.hintUsed);
+      setSgPickedIdx(restored.sgPickedIdx);
+      setMatraPickedGu(restored.matraPickedGu);
+      setWrongMsg(restored.wrongMsg);
     } else {
+      setFeedback(null);
+      setPickedId(null);
+      setMatchedPairs({});
+      setPickedTileIdxs([]);
+      setHintShown(false);
+      setHintUsed(false);
+      setSgPickedIdx(null);
+      setMatraPickedGu(null);
+      setWrongMsg("");
+    }
+  }
+
+  function goBack() {
+    if (exIdx > 0) navigateTo(exIdx - 1);
+  }
+
+  function goForward() {
+    if (exIdx < maxReachedIdx && exIdx + 1 < queue.length) navigateTo(exIdx + 1);
+  }
+
+  function advance() {
+    if (exIdx + 1 < queue.length) {
+      navigateTo(exIdx + 1);
+    } else {
+      clearWrongAudioTimer();
       setDone(true);
     }
   }
@@ -170,16 +267,22 @@ export function LessonRunner({
     if (feedback === "right") return;
     clearWrongAudioTimer();
     setPickedId(choice.id);
+    const alreadyScored = scoredIdxRef.current.has(exIdx);
     if (choice.id === target.id) {
       setFeedback("right");
       setWrongMsg("");
-      setPraise(celebrateCorrect());
-      onSpacedHit(target.id, true);
+      if (!alreadyScored) {
+        scoredIdxRef.current.add(exIdx);
+        setPraise(celebrateCorrect());
+        onSpacedHit(target.id, true);
+      }
     } else {
-      setMistakes((m) => m + 1);
+      if (!alreadyScored) {
+        setMistakes((m) => m + 1);
+        onSpacedHit(target.id, false);
+      }
       setFeedback("wrong");
       setWrongMsg(`You tapped ${choice.gu} (${choice.latin}). Listen to ${choice.gu}, then the right sound!`);
-      onSpacedHit(target.id, false);
       // Replay what the child tapped first, pause briefly, then play the target sound so they hear the contrast
       void say(itemSpoken(choice));
       wrongAudioTimerRef.current = window.setTimeout(() => {
@@ -211,17 +314,72 @@ export function LessonRunner({
   }
 
   function handleCheckBuild() {
-    if (!current || current.kind !== "build") return;
-    const built = pickedTileIdxs.map((i) => current.task.tiles[i]).join(" ");
-    if (built === current.task.gu) {
+    if (!current) return;
+    const tiles =
+      current.kind === "build"
+        ? current.task.tiles
+        : current.kind === "spelling-grammar" && current.task.kind === "order-words"
+        ? current.task.tiles ?? []
+        : null;
+    const targetGu =
+      current.kind === "build"
+        ? current.task.gu
+        : current.kind === "spelling-grammar"
+        ? current.task.gu ?? ""
+        : "";
+    if (!tiles) return;
+    const built = pickedTileIdxs.map((i) => tiles[i]).join(" ");
+    const alreadyScored = scoredIdxRef.current.has(exIdx);
+    if (built === targetGu) {
       setFeedback("right");
       setWrongMsg("");
-      setPraise(celebrateCorrect());
+      if (!alreadyScored) {
+        scoredIdxRef.current.add(exIdx);
+        setPraise(celebrateCorrect());
+      }
     } else {
-      setMistakes((m) => m + 1);
+      if (!alreadyScored) setMistakes((m) => m + 1);
       setFeedback("wrong");
-      setWrongMsg(`Correct order: ${current.task.gu}`);
-      void saySlow(current.task.gu);
+      setWrongMsg(`Correct order: ${targetGu}`);
+      void saySlow(targetGu);
+    }
+  }
+
+  function handleMatraLadderPick(gu: string, targetGu: string) {
+    if (feedback === "right") return;
+    void say(gu);
+    setMatraPickedGu(gu);
+    const alreadyScored = scoredIdxRef.current.has(exIdx);
+    if (gu === targetGu) {
+      setFeedback("right");
+      setWrongMsg("");
+      if (!alreadyScored) {
+        scoredIdxRef.current.add(exIdx);
+        setPraise(celebrateCorrect());
+      }
+    } else {
+      if (!alreadyScored) setMistakes((m) => m + 1);
+      setFeedback("wrong");
+      setWrongMsg(`You tapped ${gu}. Listen again and find ${targetGu}!`);
+    }
+  }
+
+  function handleSpellingGrammarPick(idx: number, correctIndex: number, optGu: string, explanation: string) {
+    if (feedback === "right") return;
+    if (/[\u0A80-\u0AFF]/.test(optGu)) void say(optGu);
+    setSgPickedIdx(idx);
+    const alreadyScored = scoredIdxRef.current.has(exIdx);
+    if (idx === correctIndex) {
+      setFeedback("right");
+      setWrongMsg("");
+      if (!alreadyScored) {
+        scoredIdxRef.current.add(exIdx);
+        setPraise(celebrateCorrect());
+      }
+    } else {
+      if (!alreadyScored) setMistakes((m) => m + 1);
+      setFeedback("wrong");
+      setWrongMsg(explanation);
     }
   }
 
@@ -295,16 +453,40 @@ export function LessonRunner({
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-24px)] max-w-lg flex-col px-4 pb-36 pt-3">
       {/* DUOLINGO TOP PROGRESS HEADER */}
-      <div className="mb-5 flex items-center gap-3">
+      <div className="mb-5 flex items-center gap-2">
         <button
           type="button"
           onClick={onExit}
           aria-label="Exit lesson"
           data-testid="exit-lesson-btn"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#e5e7eb] bg-white text-soft shadow-[0_2px_0_#e5e7eb] transition active:translate-y-0.5"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#e5e7eb] bg-white text-soft shadow-[0_2px_0_#e5e7eb] transition active:translate-y-0.5 touch-manipulation"
         >
           <X className="h-5 w-5" />
         </button>
+
+        {exIdx > 0 && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Previous question"
+            data-testid="lesson-back-btn"
+            className="flex h-11 shrink-0 items-center gap-1 rounded-full border-2 border-[#c2e7ff] bg-[#eef9ff] px-3.5 text-xs font-extrabold text-[#1488c4] shadow-[0_2px_0_#c2e7ff] transition active:translate-y-0.5 touch-manipulation"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back
+          </button>
+        )}
+
+        {exIdx < maxReachedIdx && (
+          <button
+            type="button"
+            onClick={goForward}
+            aria-label="Next visited question"
+            data-testid="lesson-forward-btn"
+            className="flex h-11 shrink-0 items-center gap-1 rounded-full border-2 border-[#b8f28b] bg-[#f1fce8] px-3 text-xs font-extrabold text-[#46a302] shadow-[0_2px_0_#b8f28b] transition active:translate-y-0.5 touch-manipulation"
+          >
+            Next <ArrowRight className="h-4 w-4" />
+          </button>
+        )}
 
         <div className="relative h-4 flex-1 overflow-hidden rounded-full bg-[#e5e7eb]">
           <div
@@ -319,6 +501,370 @@ export function LessonRunner({
           {exIdx + 1}/{queue.length}
         </span>
       </div>
+
+
+      {/* ===== EXERCISE 0: KID-FRIENDLY EXPLANATION CARD (v7.0) ===== */}
+      {current.kind === "explanation" && (
+        <div
+          className="story-in flex flex-1 flex-col justify-between gap-5"
+          data-testid="exercise-explanation"
+        >
+          <div className="card flex flex-col gap-4 border-2 border-[#ffd699] bg-gradient-to-b from-[#fffbf2] to-white p-5">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff0d4] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#c86d00]">
+                <Lightbulb className="h-3.5 w-3.5" /> {current.card.badge}
+              </span>
+            </div>
+            <h2 className="text-2xl font-extrabold text-ink">{current.card.title}</h2>
+            <p className="text-sm font-bold leading-relaxed text-ink/90">{current.card.body}</p>
+            {current.card.tip && (
+              <div className="rounded-2xl border-2 border-[#ffe2b3] bg-[#fff8eb] px-4 py-2.5 text-center text-sm font-extrabold text-[#a85a00]">
+                <span className="gu">{current.card.tip}</span>
+              </div>
+            )}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-soft">
+                Tap any example to hear it
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {current.card.examples.map((ex, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => void say(ex.gu)}
+                    className="flex items-center justify-between rounded-2xl border-2 border-[#d8f1ff] bg-[#f5fbff] px-4 py-3 text-left shadow-[0_3px_0_#c2e7ff] transition active:translate-y-0.5 touch-manipulation"
+                  >
+                    <div className="flex items-center gap-3">
+                      {ex.emoji && <span className="text-2xl">{ex.emoji}</span>}
+                      <div>
+                        <div className="gu text-2xl font-bold text-ink">{ex.gu}</div>
+                        <div className="text-xs font-bold text-soft">
+                          {ex.latin} · {ex.en}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1cb0f6] text-white shadow-[0_2px_0_#1488c4]">
+                      <Volume2 className="h-5 w-5" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <Button
+            size="lg"
+            data-testid="explanation-continue-btn"
+            onClick={advance}
+            className="w-full uppercase tracking-wider"
+          >
+            Got it, let&apos;s practice! <ArrowRight className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
+
+      {/* ===== EXERCISE: BARAKHADI MATRA-CHANGE LADDER (v7.0) ===== */}
+      {current.kind === "matra-ladder" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-4"
+          data-testid="exercise-matra-ladder"
+        >
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#fff0d4] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#c86d00]">
+              <Sparkles className="h-3.5 w-3.5" /> Vowel-Mark Ladder
+            </span>
+            <h2 className="mt-1 text-xl font-extrabold text-ink">
+              Watch <span className="gu text-2xl text-[#d97d00]">{current.base}</span> change with every mark!
+            </h2>
+            <p className="text-xs font-bold text-soft">
+              Tap any tile to hear it, then pick the sound below
+            </p>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {current.steps.map((step) => {
+              const isSelected = activeMatraStep === step.gu;
+              return (
+                <button
+                  key={step.gu}
+                  type="button"
+                  data-testid={`ladder-tile-${step.gu}`}
+                  onClick={() => {
+                    setActiveMatraStep(step.gu);
+                    void say(step.gu);
+                  }}
+                  className={cn(
+                    "flex flex-col items-center justify-center rounded-2xl border-2 px-2 py-2.5 transition active:translate-y-0.5 touch-manipulation",
+                    isSelected
+                      ? "border-[#ff9600] bg-[#fff5e4] shadow-[0_3px_0_#ff9600]"
+                      : "border-[#e5e7eb] bg-white shadow-[0_3px_0_#d1d5db] hover:border-[#ffd699]"
+                  )}
+                >
+                  <span className="gu text-2xl font-bold text-ink">{step.gu}</span>
+                  <span className="text-[10px] font-extrabold text-soft">{step.latin}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {activeMatraStep && (
+            <div className="rounded-2xl border border-[#ffe2b3] bg-[#fffbf2] px-3 py-2 text-center text-xs font-bold text-[#a85a00]">
+              {current.steps.find((s) => s.gu === activeMatraStep)?.markName} ·{" "}
+              {current.steps.find((s) => s.gu === activeMatraStep)?.positionEn}
+            </div>
+          )}
+
+          <div className="card flex flex-col items-center gap-3 p-4">
+            <div className="text-sm font-extrabold text-ink">Now hear &amp; pick the matching syllable:</div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void say(current.targetStep.gu)}
+                className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1cb0f6] text-white shadow-[0_4px_0_#1488c4] active:translate-y-0.5 touch-manipulation"
+                aria-label="Hear target syllable"
+              >
+                <Volume2 className="h-7 w-7" />
+              </button>
+              {!hintShown ? (
+                <button
+                  type="button"
+                  data-testid="show-hint-btn"
+                  onClick={() => {
+                    setHintShown(true);
+                    setHintUsed(true);
+                  }}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border-2 border-[#e5e7eb] bg-white px-3 text-xs font-extrabold text-soft shadow-[0_2px_0_#e5e7eb] touch-manipulation"
+                >
+                  <Eye className="h-4 w-4" /> Show hint
+                </button>
+              ) : (
+                <span className="rounded-xl bg-[#fff8eb] px-3 py-2 text-xs font-extrabold text-[#c86d00]">
+                  Hint: &ldquo;{current.targetStep.latin}&rdquo; ({current.targetStep.markName})
+                </span>
+              )}
+            </div>
+
+            <div className="grid w-full grid-cols-2 gap-2.5 pt-1">
+              {current.options.map((opt) => {
+                const isCorrect = opt.gu === current.targetStep.gu;
+                const showRight = feedback === "right" && isCorrect;
+                const showWrong = feedback === "wrong" && matraPickedGu === opt.gu;
+                return (
+                  <button
+                    key={opt.gu}
+                    type="button"
+                    disabled={feedback === "right"}
+                    data-testid={`matra-opt-${opt.gu}`}
+                    data-correct={isCorrect ? "true" : "false"}
+                    onClick={() => handleMatraLadderPick(opt.gu, current.targetStep.gu)}
+                    className={cn(
+                      "flex min-h-[68px] flex-col items-center justify-center rounded-2xl border-2 px-3 py-2 transition active:translate-y-0.5 touch-manipulation",
+                      showRight
+                        ? "border-[#58cc02] bg-[#f1fce8] shadow-[0_4px_0_#58cc02]"
+                        : showWrong
+                        ? "border-[#ff4b4b] bg-[#fff0f0] shadow-[0_4px_0_#ff4b4b]"
+                        : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db]"
+                    )}
+                  >
+                    <span className="gu text-4xl font-bold text-ink">{opt.gu}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== EXERCISE: SPELLING, PUNCTUATION & GRAMMAR PRACTICE (v7.0) ===== */}
+      {current.kind === "spelling-grammar" && (
+        <div
+          className="story-in flex flex-1 flex-col gap-4"
+          data-testid="exercise-spelling-grammar"
+        >
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#f3e8ff] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#7c3aed]">
+              <BookOpen className="h-3.5 w-3.5" />
+              {current.task.kind === "spelling-pick"
+                ? "Spelling Check"
+                : current.task.kind === "punctuation-pick"
+                ? "Punctuation Check"
+                : current.task.kind === "fix-sentence"
+                ? "Fix the Sentence"
+                : "Put Words in Order"}
+            </span>
+            <h2 className="mt-2 text-xl font-extrabold text-ink">{current.task.promptEn}</h2>
+          </div>
+
+          {(current.task.promptGu || current.task.sayGu) && (
+            <div className="flex flex-col items-center gap-2">
+              {current.task.promptGu && (
+                <div className="gu rounded-2xl border-2 border-[#e9d5ff] bg-[#faf5ff] px-5 py-3 text-2xl font-bold text-ink">
+                  {current.task.promptGu}
+                </div>
+              )}
+              {current.task.sayGu && (
+                <button
+                  type="button"
+                  onClick={() => void say(current.task.sayGu!)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1cb0f6] px-4 py-2 text-xs font-extrabold text-white shadow-[0_3px_0_#1488c4] active:translate-y-0.5 touch-manipulation"
+                >
+                  <Volume2 className="h-4 w-4" /> Hear it
+                </button>
+              )}
+            </div>
+          )}
+
+          {current.task.kind === "order-words" ? (
+            <div className="flex flex-col gap-4">
+              {!hintShown ? (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="show-hint-btn"
+                    onClick={() => {
+                      setHintShown(true);
+                      setHintUsed(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#e5e7eb] bg-white px-3.5 py-2 text-xs font-extrabold text-soft shadow-[0_2px_0_#e5e7eb] touch-manipulation"
+                  >
+                    <Eye className="h-4 w-4" /> Show hint
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#fff8eb] px-3 py-2 text-center text-xs font-extrabold text-[#c86d00]">
+                  Hint: {current.task.latin} · &ldquo;{current.task.en}&rdquo;
+                </div>
+              )}
+
+              <div className="flex min-h-[68px] flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#c4b5fd] bg-[#faf5ff] p-3">
+                {pickedTileIdxs.length === 0 ? (
+                  <span className="text-xs font-bold text-soft">Tap Gujarati words below in order...</span>
+                ) : (
+                  pickedTileIdxs.map((origIdx, pos) => {
+                    const txt = (current.task.tiles ?? [])[origIdx];
+                    return (
+                      <button
+                        key={pos}
+                        type="button"
+                        disabled={feedback === "right"}
+                        onClick={() => {
+                          setPickedTileIdxs((prev) => prev.filter((_, p) => p !== pos));
+                          if (feedback === "wrong") setFeedback(null);
+                        }}
+                        className="gu rounded-xl border-2 border-[#1cb0f6] bg-white px-3.5 py-2 text-xl font-bold text-ink shadow-[0_3px_0_#1488c4]"
+                      >
+                        {txt}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-2.5">
+                {scrambledBuildTiles.map((tile) => {
+                  const used = pickedTileIdxs.includes(tile.idx);
+                  return (
+                    <button
+                      key={tile.idx}
+                      type="button"
+                      disabled={used || feedback === "right"}
+                      onClick={() => {
+                        void say(tile.text);
+                        setPickedTileIdxs((prev) => [...prev, tile.idx]);
+                        if (feedback === "wrong") setFeedback(null);
+                      }}
+                      className={cn(
+                        "gu rounded-2xl border-2 px-4 py-2.5 text-xl font-bold transition touch-manipulation",
+                        used
+                          ? "border-[#e5e7eb] bg-[#f3f4f6] text-transparent"
+                          : "border-[#e5e7eb] bg-white text-ink shadow-[0_4px_0_#d1d5db] active:translate-y-0.5"
+                      )}
+                    >
+                      {tile.text}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {feedback !== "right" && (
+                <Button
+                  size="lg"
+                  disabled={pickedTileIdxs.length !== (current.task.tiles?.length ?? 0)}
+                  onClick={handleCheckBuild}
+                  className="w-full uppercase tracking-wider"
+                >
+                  Check Order
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {!hintShown ? (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="show-hint-btn"
+                    onClick={() => {
+                      setHintShown(true);
+                      setHintUsed(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#e5e7eb] bg-white px-3.5 py-2 text-xs font-extrabold text-soft shadow-[0_2px_0_#e5e7eb] touch-manipulation"
+                  >
+                    <Eye className="h-4 w-4" /> Show hint
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#fff8eb] px-3 py-2 text-center text-xs font-extrabold text-[#c86d00]">
+                  Hint: {current.task.explanation}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3">
+                {(current.task.options ?? []).map((opt, idx) => {
+                  const isCorrect = idx === (current.task.correctIndex ?? 0);
+                  const showRight = feedback === "right" && isCorrect;
+                  const showWrong = feedback === "wrong" && sgPickedIdx === idx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={feedback === "right"}
+                      data-testid={`sg-opt-${idx}`}
+                      data-correct={isCorrect ? "true" : "false"}
+                      onClick={() =>
+                        handleSpellingGrammarPick(
+                          idx,
+                          current.task.correctIndex ?? 0,
+                          opt.gu,
+                          current.task.explanation
+                        )
+                      }
+                      className={cn(
+                        "flex min-h-[72px] items-center justify-between rounded-2xl border-2 px-5 py-3.5 text-left transition active:translate-y-0.5 touch-manipulation",
+                        showRight
+                          ? "border-[#58cc02] bg-[#f1fce8] shadow-[0_4px_0_#58cc02]"
+                          : showWrong
+                          ? "border-[#ff4b4b] bg-[#fff0f0] shadow-[0_4px_0_#ff4b4b]"
+                          : "border-[#e5e7eb] bg-white shadow-[0_4px_0_#d1d5db] hover:border-[#c4b5fd]"
+                      )}
+                    >
+                      <div>
+                        <div className="gu text-3xl font-bold text-ink">{opt.gu}</div>
+                        {hintShown && (
+                          <div className="text-xs font-bold text-soft">
+                            {opt.latin}{opt.en ? ` · ${opt.en}` : ""}
+                          </div>
+                        )}
+                      </div>
+                      <Volume2 className="h-5 w-5 shrink-0 text-[#1cb0f6]" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ===== EXERCISE 1: MEET NEW LETTER / WORD / MATRA ===== */}
       {current.kind === "meet" && (
@@ -462,6 +1008,30 @@ export function LessonRunner({
             >
               <Turtle className="h-6 w-6" />
             </button>
+          </div>
+
+          {/* v7.0: English hint hidden by default on practice rounds; tap to reveal */}
+          <div className="flex justify-center">
+            {!hintShown ? (
+              <button
+                type="button"
+                data-testid="show-hint-btn"
+                onClick={() => {
+                  setHintShown(true);
+                  setHintUsed(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#e5e7eb] bg-white px-3.5 py-1.5 text-xs font-extrabold text-soft shadow-[0_2px_0_#e5e7eb] transition active:translate-y-0.5 touch-manipulation"
+              >
+                <Eye className="h-3.5 w-3.5" /> Show English hint
+              </button>
+            ) : (
+              <span
+                data-testid="hint-revealed-pill"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#ffd699] bg-[#fff8eb] px-3.5 py-1.5 text-xs font-extrabold text-[#c86d00]"
+              >
+                {current.target.emoji} {current.target.en} ({current.target.latin})
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

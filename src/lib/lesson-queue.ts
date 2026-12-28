@@ -1,5 +1,6 @@
 import { ALL_LESSONS, ITEM_BY_ID, itemSpoken, lessonCumulativeItems } from "@/content/morli";
-import { isYoungTrack, type KidId, type Lesson, type SentenceTask, type TeachItem } from "@/content/types";
+import { isYoungTrack, type ExplanationCard, type KidId, type Lesson, type SentenceTask, type SpellingGrammarTask, type TeachItem } from "@/content/types";
+import { buildBarakhadiLadder, type BarakhadiStep } from "@/content/matra-drills";
 import { TRACE_ROUNDS_DEFAULT } from "./tracing";
 
 export type MatchPairEntry = {
@@ -54,6 +55,24 @@ export type LessonExercise =
       kind: "build";
       id: string;
       task: SentenceTask;
+    }
+  | {
+      kind: "explanation";
+      id: string;
+      card: ExplanationCard;
+    }
+  | {
+      kind: "matra-ladder";
+      id: string;
+      base: string;
+      steps: BarakhadiStep[];
+      targetStep: BarakhadiStep;
+      options: BarakhadiStep[];
+    }
+  | {
+      kind: "spelling-grammar";
+      id: string;
+      task: SpellingGrammarTask;
     };
 
 function hashSeed(str: string): number {
@@ -261,6 +280,13 @@ export function buildLessonQueue(lesson: Lesson, kidId: KidId): LessonExercise[]
   const earlierLearned = cumulative.filter((it) => !newIds.has(it.id));
   const isLetterLesson = newItems.length > 0 && newItems.every((it) => it.kind === "letter");
 
+  // 0. Kid-friendly Explanation cards (taught BEFORE they are quizzed)
+  if (!lesson.isCheck && lesson.explanations && lesson.explanations.length > 0) {
+    for (const card of lesson.explanations) {
+      queue.push({ kind: "explanation", id: lesson.id + "-exp-" + card.id, card });
+    }
+  }
+
   // 1. Meet cards for every new item in this section
   if (!lesson.isCheck) {
     for (const item of newItems) {
@@ -273,8 +299,8 @@ export function buildLessonQueue(lesson: Lesson, kidId: KidId): LessonExercise[]
     ? shuffleSeeded(cumulative, seed + 1).slice(0, 3)
     : [
         ...newItems.slice(0, 3),
-        ...(newItems.length <= 3 && earlierLearned.length > 0
-          ? shuffleSeeded(earlierLearned, seed + 5).slice(0, 1)
+        ...(earlierLearned.length > 0
+          ? shuffleSeeded(earlierLearned, seed + 5).slice(0, lesson.levelId >= 2 ? 2 : newItems.length <= 3 ? 1 : 0)
           : []),
       ];
 
@@ -379,6 +405,29 @@ export function buildLessonQueue(lesson: Lesson, kidId: KidId): LessonExercise[]
     // Review check lessons also include 1 focused 3-round letter writing exercise
     const focusItem = cumulative.find((it) => it.traceChar === lesson.traceChar) ?? cumulative[0];
     queue.push(makeTraceExercise(lesson.id, lesson.traceChar, focusItem, 0));
+  }
+
+  // 5b. Barakhadi Matra-Change Ladder (Consonant + all vowel marks drill)
+  if (!lesson.isCheck && lesson.matraDrillConsonant) {
+    const steps = buildBarakhadiLadder(lesson.matraDrillConsonant);
+    const nonBase = steps.filter((s) => s.sign.length > 0);
+    const targetStep = shuffleSeeded(nonBase, seed + 67)[0] ?? steps[1];
+    const distractors = shuffleSeeded(nonBase.filter((s) => s.gu !== targetStep.gu), seed + 71).slice(0, 3);
+    queue.push({
+      kind: "matra-ladder",
+      id: lesson.id + "-matra-ladder-" + lesson.matraDrillConsonant,
+      base: lesson.matraDrillConsonant,
+      steps,
+      targetStep,
+      options: shuffleSeeded([targetStep, ...distractors], seed + 73),
+    });
+  }
+
+  // 5c. Spelling, Punctuation & Grammar practice (follows the explanation cards)
+  if (!lesson.isCheck && lesson.spellingGrammar && lesson.spellingGrammar.length > 0) {
+    for (const task of lesson.spellingGrammar) {
+      queue.push({ kind: "spelling-grammar", id: lesson.id + "-sg-" + task.id, task });
+    }
   }
 
   // 6. Cumulative Build exercises (include all sentences up to 3 so kids practice words & phrases thoroughly)

@@ -65,6 +65,36 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     shadow: "#46a302",
     softBg: "#f1fce8",
   },
+  {
+    id: "matra-magnet",
+    title: "Matra Magnet",
+    guTitle: "માત્રા જોડો",
+    subtitle: "Drag a vowel sign onto a consonant to build the spoken syllable!",
+    icon: "🧲",
+    bg: "#ff9600",
+    shadow: "#d97d00",
+    softBg: "#fff6e6",
+  },
+  {
+    id: "sound-match",
+    title: "Sound Match",
+    guTitle: "અવાજ મેળવો",
+    subtitle: "Tap a sound bubble and match it to its Gujarati letter!",
+    icon: "🔊",
+    bg: "#7c5cff",
+    shadow: "#5b3bd6",
+    softBg: "#f3f0ff",
+  },
+  {
+    id: "letter-catch",
+    title: "Letter Catch",
+    guTitle: "અક્ષર પકડો",
+    subtitle: "Slide Morli's basket to catch the falling Gujarati letters!",
+    icon: "🧺",
+    bg: "#00a8e8",
+    shadow: "#007ea7",
+    softBg: "#e8f8ff",
+  },
 ];
 
 function shuffle<T>(arr: T[]): T[] {
