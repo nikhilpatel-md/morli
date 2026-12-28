@@ -29,6 +29,7 @@ export type StoryBeat = {
   levelId: number;
   unitTitle: string;
   emoji: string;
+  artWord?: string;
   gu: string;
   latin: string;
   en: string;
@@ -40,7 +41,8 @@ export const STORY_BEATS: StoryBeat[] = [
   {
     levelId: 0,
     unitTitle: "First Vowels",
-    emoji: "🍎",
+    emoji: "🔴",
+    artWord: "અનાર",
     gu: "મોરલીને બગીચામાં અનાર મળ્યો! અ થી અનાર!",
     latin: "morline bagichaamaa anaar malyo! a thi anaar!",
     en: "Morli found a pomegranate in the garden! અ says a, like the start of અનાર.",

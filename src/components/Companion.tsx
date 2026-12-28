@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Mascot } from "./Mascot";
+import { WordArt } from "./WordArt";
 import { STORY_BEAT_INTRO, STORY_BEATS, type StoryBeat } from "@/content/companion";
 import type { KidProgress } from "@/content/types";
 import { getCompanionGreeting, getSeenStoryBeats } from "@/lib/companion";
@@ -66,6 +67,13 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
   color: ["#58cc02", "#1cb0f6", "#ffc800", "#ff86c8", "#ff9600"][i % 5],
 }));
 
+function StoryBeatArt({ beat, size }: { beat: StoryBeat; size: "sm" | "lg" }) {
+  if (beat.artWord) {
+    return <WordArt emoji={beat.emoji} gu={beat.artWord} size={size} className={size === "lg" ? "h-[60px] w-[60px]" : "h-[30px] w-[30px]"} />;
+  }
+  return <>{beat.emoji}</>;
+}
+
 /** v7.3: tiny Morli story moment after finishing every lesson in a unit. */
 export function StoryBeatCelebration({
   beat,
@@ -107,7 +115,7 @@ export function StoryBeatCelebration({
         >
           <Mascot mood="celebrate" featherStyle={featherStyle} className="sticker-dance h-32 w-36" />
           <span className="sticker-pop absolute right-12 top-4 text-6xl" aria-hidden>
-            {beat.emoji}
+            <StoryBeatArt beat={beat} size="lg" />
           </span>
         </div>
         <div className="px-5 pt-3">
@@ -171,7 +179,7 @@ export function StoryShelf({ progress }: { progress: KidProgress }) {
               }
             >
               <span aria-hidden className={open ? "" : "grayscale"}>
-                {open ? b.emoji : "🔒"}
+                {open ? <StoryBeatArt beat={b} size="sm" /> : "🔒"}
               </span>
               <span className="text-[10px] font-extrabold text-soft">{i + 1}</span>
             </button>
