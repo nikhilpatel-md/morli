@@ -124,6 +124,9 @@ describe("Cloud account backend (scrypt, HMAC tokens, CORS, register/login/sync/
     expect(isAllowedOrigin("https://nikhilpatel-md.github.io")).toBe(true);
     expect(isAllowedOrigin("https://morli.netlify.app")).toBe(true);
     expect(isAllowedOrigin("http://localhost:3000")).toBe(true);
+    expect(isAllowedOrigin("https://localhost")).toBe(true);
+    expect(isAllowedOrigin("capacitor://localhost")).toBe(true);
+    expect(isAllowedOrigin("ionic://localhost")).toBe(true);
     expect(isAllowedOrigin("https://evil.example.com")).toBe(false);
     expect(corsHeaders("https://nikhilpatel-md.github.io")["Access-Control-Allow-Origin"]).toBe(
       "https://nikhilpatel-md.github.io"

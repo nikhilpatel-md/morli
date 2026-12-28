@@ -90,8 +90,13 @@ import {
 } from "@/lib/progress";
 import { precacheUnitClips, say, voice } from "@/lib/speech";
 import { generateParentChallenge, matchesChildNameForReset, verifyParentAnswer, type ParentMathChallenge } from "@/lib/parent-gate";
+import { isSampleExperience, isUnitOpen, isUnlockAllBuild } from "@/lib/access";
+import { loadStoreOffer } from "@/lib/morli-store";
 import { AccountGate, ChildAccountSheet, GreetingPicker, type SyncStatus } from "./AccountGate";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
+import { GentleLockCard } from "./GentleLockCard";
+import { UnlockPaywall } from "./UnlockPaywall";
+import { NativeParentGate } from "./NativeParentGate";
 import { SiteFooter } from "./SiteFooter";
 import { WordArt } from "./WordArt";
 import { ArcadeGameRunner } from "./ArcadeGameRunner";
@@ -216,7 +221,12 @@ export function App() {
   const [profileDeleteError, setProfileDeleteError] = useState<string | null>(null);
   const [profileDeleteDone, setProfileDeleteDone] = useState<string | null>(null);
   const [showAccountSheet, setShowAccountSheet] = useState(false);
+  const [contentUnlocked, setContentUnlocked] = useState(false);
+  const [showLockCard, setShowLockCard] = useState(false);
+  const [unlockGateOpen, setUnlockGateOpen] = useState(false);
+  const [showPaywall, setShowPaywall] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const sampleLocked = isSampleExperience() && !contentUnlocked;
   const syncTimerRef = useRef<number | null>(null);
   const lastPushedRef = useRef<string>("");
 
@@ -226,6 +236,7 @@ export function App() {
     setState(saved);
     setReady(true);
     voice.preload();
+    void loadStoreOffer().then((offer) => setContentUnlocked(isUnlockAllBuild() || offer.unlocked));
 
     // Refresh cloud state in background if signed in
     if (saved.account?.token) {
@@ -258,7 +269,25 @@ export function App() {
     document.addEventListener("touchend", unlock, opts);
     document.addEventListener("click", unlock, opts);
     document.addEventListener("keydown", unlock, opts);
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+    const blockExternal = (event: MouseEvent) => {
+      const nativeShell = Boolean(
+        (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+      );
+      if (!nativeShell) return;
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener("click", blockExternal, true);
+    const nativeShell = Boolean(
+      (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
+    if (!nativeShell && process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       void navigator.serviceWorker
         .register((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/sw.js")
         .catch(() => undefined);
@@ -267,6 +296,7 @@ export function App() {
       document.removeEventListener("touchend", unlock, opts);
       document.removeEventListener("click", unlock, opts);
       document.removeEventListener("keydown", unlock, opts);
+      document.removeEventListener("click", blockExternal, true);
     };
   }, []);
 
@@ -778,8 +808,16 @@ export function App() {
     );
   }
 
+  function guardUnit(levelId: number, open: () => void) {
+    if (!isUnitOpen(levelId, contentUnlocked)) {
+      setShowLockCard(true);
+      return;
+    }
+    open();
+  }
+
   // ACTIVE LESSON RUNNER
-  if (activeLessonId && LESSON_BY_ID[activeLessonId]) {
+  if (activeLessonId && LESSON_BY_ID[activeLessonId] && isUnitOpen(LESSON_BY_ID[activeLessonId].levelId, contentUnlocked)) {
     const lesson = LESSON_BY_ID[activeLessonId];
     return (
       <main className="min-h-dvh bg-[#f9fafb] px-4 pt-4 pb-10">
@@ -790,7 +828,15 @@ export function App() {
           progress={kidProgress}
           onExit={() => setActiveLessonId(null)}
           onComplete={(stars) => handleCompleteLesson(lesson.id, stars)}
-          onNextLesson={(nextId) => setActiveLessonId(nextId)}
+          onNextLesson={(nextId) => {
+            const next = LESSON_BY_ID[nextId];
+            if (next && !isUnitOpen(next.levelId, contentUnlocked)) {
+              setActiveLessonId(null);
+              setShowLockCard(true);
+              return;
+            }
+            setActiveLessonId(nextId);
+          }}
           onSpacedHit={handleSpacedHit}
         />
       {stickerCelebration}
@@ -898,7 +944,7 @@ export function App() {
               <button
                 type="button"
                 data-testid="home-continue-btn"
-                onClick={() => setActiveLessonId(recommended.id)}
+                onClick={() => guardUnit(recommended.levelId, () => setActiveLessonId(recommended.id))}
                 className="flex min-h-[64px] w-full items-center justify-between gap-3 rounded-3xl border-2 border-b-[5px] border-[#46a302] bg-[#58cc02] px-5 py-3.5 text-left text-white shadow-sm transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
               >
                 <div className="flex items-center gap-3">
@@ -972,7 +1018,7 @@ export function App() {
               streakDays={kidProgress.streakDays}
               onOpenAlbum={() => setShowStickerAlbum(true)}
               onStart={() => {
-                if (recommended) setActiveLessonId(recommended.id);
+                if (recommended) guardUnit(recommended.levelId, () => setActiveLessonId(recommended.id));
               }}
             />
 
@@ -980,7 +1026,7 @@ export function App() {
             <DailyQuestsCard
               progress={kidProgress}
               onGo={(kind) => {
-                if (kind === "learn") setActiveLessonId(recommended.id);
+                if (kind === "learn") guardUnit(recommended.levelId, () => setActiveLessonId(recommended.id));
                 else if (kind === "trace") setLetterSessionStartIdx(nextLetterIdx);
                 else setTab("games");
                 window.scrollTo(0, 0);
@@ -1237,7 +1283,7 @@ export function App() {
 
                           <button
                             type="button"
-                            onClick={() => setActiveLessonId(lesson.id)}
+                            onClick={() => guardUnit(lesson.levelId, () => setActiveLessonId(lesson.id))}
                             data-testid={isNext ? "path-start-node" : "path-node-" + lesson.id}
                             aria-label={"Lesson " + lesson.code + ": " + lesson.title}
                             className={cn(
@@ -1286,7 +1332,7 @@ export function App() {
                       >
                         <button
                           type="button"
-                          onClick={() => setActiveStoryId(unitStory.id)}
+                          onClick={() => guardUnit(unitStory.levelId, () => setActiveStoryId(unitStory.id))}
                           data-testid={"path-story-u" + (unitIdx + 1)}
                           aria-label={"Story: " + unitStory.title}
                           className="relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-b-[6px] text-white transition active:translate-y-1 active:border-b-2 touch-manipulation"
@@ -1331,7 +1377,7 @@ export function App() {
                         )}
                         <button
                           type="button"
-                          onClick={() => setActiveLessonId(checkLesson.id)}
+                          onClick={() => guardUnit(checkLesson.levelId, () => setActiveLessonId(checkLesson.id))}
                           data-testid={
                             recommended.id === checkLesson.id
                               ? "path-start-node"
@@ -1371,7 +1417,11 @@ export function App() {
                           <button
                             type="button"
                             data-testid={"practice-again-" + level.id}
-                            onClick={() => setActiveLessonId(regularLessons[0]?.id ?? checkLesson.id)}
+                            onClick={() =>
+                              guardUnit(level.id, () =>
+                                setActiveLessonId(regularLessons[0]?.id ?? checkLesson.id)
+                              )
+                            }
                             className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#e5e7eb] bg-white px-2.5 py-0.5 text-[10px] font-extrabold text-soft hover:text-ink"
                           >
                             <RefreshCw className="h-2.5 w-2.5" /> Practice again
@@ -1385,7 +1435,7 @@ export function App() {
                       <div className="relative flex flex-col items-center">
                         <button
                           type="button"
-                          onClick={() => setActiveGameLevelId(unitGame.levelId)}
+                          onClick={() => guardUnit(unitGame.levelId, () => setActiveGameLevelId(unitGame.levelId))}
                           data-testid={"path-game-u" + (unitIdx + 1)}
                           aria-label={"Unit Game: " + unitGame.title}
                           className="relative flex h-[80px] w-[80px] items-center justify-center rounded-3xl border-b-[6px] text-white shadow-md transition active:translate-y-1 active:border-b-2 touch-manipulation"
@@ -1445,7 +1495,7 @@ export function App() {
                     key={story.id}
                     type="button"
                     data-testid={"story-card-" + story.id}
-                    onClick={() => setActiveStoryId(story.id)}
+                    onClick={() => guardUnit(story.levelId, () => setActiveStoryId(story.id))}
                     className="duo-choice flex items-center gap-4 p-4 text-left touch-manipulation"
                   >
                     <div
@@ -1512,9 +1562,15 @@ export function App() {
             childAvatar={activeChild.avatar}
             progress={kidProgress}
             poolId={arcadePoolId}
-            onSelectPool={setArcadePoolId}
+            onSelectPool={(id) => {
+              if (sampleLocked && id !== "learned" && id !== 0) {
+                setShowLockCard(true);
+                return;
+              }
+              setArcadePoolId(id);
+            }}
             onStartGame={(id) => setActiveArcadeGameId(id)}
-            onStartFestival={(id) => setActiveFestivalId(id)}
+            onStartFestival={(id) => (sampleLocked ? setShowLockCard(true) : setActiveFestivalId(id))}
             onOpenShop={() => setShowGemShop(true)}
           />
         )}
@@ -1942,6 +1998,39 @@ export function App() {
       )}
 
       {showPrivacyModal && <PrivacyNoticeModal onClose={() => setShowPrivacyModal(false)} />}
+
+      {showLockCard && (
+        <GentleLockCard
+          onClose={() => setShowLockCard(false)}
+          onAskGrownUp={() => {
+            setShowLockCard(false);
+            setUnlockGateOpen(true);
+          }}
+        />
+      )}
+
+      {unlockGateOpen && (
+        <NativeParentGate
+          title="Grown-Up Check"
+          detail="A grown-up needs to unlock the rest of Morli."
+          confirmLabel="Continue"
+          onCancel={() => setUnlockGateOpen(false)}
+          onPassed={() => {
+            setUnlockGateOpen(false);
+            setShowPaywall(true);
+          }}
+        />
+      )}
+
+      {showPaywall && (
+        <UnlockPaywall
+          onClose={() => setShowPaywall(false)}
+          onUnlocked={() => {
+            setContentUnlocked(true);
+            setShowPaywall(false);
+          }}
+        />
+      )}
 
       {showStickerAlbum && (
         <StickerAlbumModal progress={kidProgress} onClose={() => setShowStickerAlbum(false)} />
