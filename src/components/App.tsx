@@ -107,6 +107,8 @@ import { getEarnedCertificates } from "@/lib/certificates";
 import { ShareMorliCard } from "./ShareMorli";
 import { DailyQuestsCard, FeatherCelebration } from "./DailyQuests";
 import { BonusPageViewer, MilestoneCelebration } from "./BonusPages";
+import { CompanionGreeting, StoryBeatCelebration, StoryShelf } from "./Companion";
+import { getPendingStoryBeat, markStoryBeatSeen } from "@/lib/companion";
 import { getPendingMilestones, markMilestoneSeen } from "@/lib/milestones";
 import type { BonusPage } from "@/content/milestones";
 import { hasUnseenFeather, markFeathersSeen, recordQuest } from "@/lib/quests";
@@ -617,6 +619,25 @@ export function App() {
       />
     ) : null;
 
+  // v7.3: a tiny Morli story moment when every lesson in a unit is finished. Waits for other celebrations.
+  const pendingStoryBeat = kidProgress ? getPendingStoryBeat(kidProgress) : null;
+  const storyBeatCelebration =
+    kidProgress &&
+    pendingStoryBeat &&
+    !celebrateStickerId &&
+    !milestoneCelebration &&
+    !milestonePage &&
+    !featherCelebration &&
+    !certificateCelebration &&
+    !showCertificates &&
+    !showStickerAlbum ? (
+      <StoryBeatCelebration
+        beat={pendingStoryBeat}
+        progress={kidProgress}
+        onClose={() => updateActiveProgress((p) => markStoryBeatSeen(p, pendingStoryBeat.levelId))}
+      />
+    ) : null;
+
   const stickerCelebration =
     celebrateStickerId && kidProgress ? (
       <StickerCelebration
@@ -666,6 +687,7 @@ export function App() {
       {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
       {certificatesModal}
       </main>
     );
@@ -689,6 +711,7 @@ export function App() {
       {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
       {certificatesModal}
       </main>
     );
@@ -725,6 +748,7 @@ export function App() {
       {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
       {certificatesModal}
       </main>
     );
@@ -748,6 +772,7 @@ export function App() {
       {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
       {certificatesModal}
       </main>
     );
@@ -773,6 +798,7 @@ export function App() {
       {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
       {certificatesModal}
       </main>
     );
@@ -793,6 +819,7 @@ export function App() {
       {milestoneViewer}
       {featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
       {certificatesModal}
       </main>
     );
@@ -889,6 +916,9 @@ export function App() {
                 </div>
                 <Play className="h-6 w-6 shrink-0 fill-white" />
               </button>
+
+              {/* v7.3: Morli greets the child by time of day and reacts kindly to the streak */}
+              <CompanionGreeting progress={kidProgress} childName={activeChild.name} />
 
               {/* v7.2: Direct Home card to Free Tracing Practice */}
               <button
@@ -1390,6 +1420,7 @@ export function App() {
         {/* STORIES TAB: ALL 6 INTERACTIVE TAP-THE-WORD GUJARATI STORIES */}
         {tab === "stories" && (
           <div className="flex flex-col gap-4" data-testid="stories-tab-view">
+            <StoryShelf progress={kidProgress} />
             <div className="card flex items-center gap-3.5 p-5">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#f3e8ff] text-3xl">
                 📖
@@ -1921,6 +1952,7 @@ export function App() {
       {milestoneViewer}
       {!showStickerAlbum && !showCertificates && featherCelebration}
       {certificateCelebration}
+      {storyBeatCelebration}
 
       {showGemShop && (
         <GemShopModal

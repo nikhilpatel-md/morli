@@ -362,4 +362,7 @@ export type KidProgress = {
   milestonesSeen?: number[];
   /** v6.9 Weekly album goal: Monday keys of weeks whose week star celebration has been shown */
   weekStarsSeen?: string[];
+  /** v7.3 Companion story beats: unit ids whose tiny Morli story has been shown */
+  storyBeatsSeen?: number[];
 };
+
