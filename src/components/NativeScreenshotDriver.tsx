@@ -72,22 +72,23 @@ async function runScreenshotTour() {
   click('[data-testid="exit-lesson-btn"]');
   await waitFor('[data-testid="nav-letters"]');
   click('[data-testid="nav-letters"]');
-  await waitFor('[data-testid="continue-letters-btn"]');
-  click('[data-testid="continue-letters-btn"]');
-  await requireScreen('[data-testid="letter-practice-session"]', "tracing");
+  await waitFor('[data-testid="tracing-practice-hub"]');
+  const firstVowel = document.querySelector('[data-testid^="trace-tile-"]') as HTMLElement | null;
+  firstVowel?.click();
+  await requireScreen('[data-testid="tracing-studio"]', "tracing");
 
-  click('[data-testid="letter-session-exit"]');
+  click('[data-testid="trace-back-tiles-btn"]');
   await waitFor('[data-testid="nav-stories"]');
   click('[data-testid="nav-stories"]');
   await waitFor('[data-testid="story-card-story-u1"]');
   click('[data-testid="story-card-story-u1"]');
-  await requireScreen('[data-testid="story-runner"]', "story");
+  await requireScreen('[data-testid="story-book-runner"]', "story");
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const closeStory = document.querySelector('[aria-label="Close story"]') as HTMLElement | null;
+    const closeStory = document.querySelector('[data-testid="story-exit-btn"]') as HTMLElement | null;
     closeStory?.click();
     await sleep(400);
-    if (!document.querySelector('[data-testid="story-runner"]')) break;
+    if (!document.querySelector('[data-testid="story-book-runner"]')) break;
   }
   await waitFor('[data-testid="nav-games"]');
   click('[data-testid="nav-games"]');
