@@ -35,8 +35,10 @@ import {
   trackForAge,
   trackLabel,
 } from "@/lib/progress";
+import { isNativeMorliApp } from "@/lib/native-app";
 import { say } from "@/lib/speech";
 import { Mascot } from "./Mascot";
+import { NativeParentGate } from "./NativeParentGate";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 import { SiteFooter } from "./SiteFooter";
 import { Button } from "./ui/button";
@@ -584,10 +586,19 @@ export function AccountGate({
 }) {
   const [step, setStep] = useState<"welcome" | "register" | "login" | "reset" | "add-child" | "recovery">("welcome");
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [nativeGateNext, setNativeGateNext] = useState<"register" | "login" | null>(null);
   const [savedRecoveryCode, setSavedRecoveryCode] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [pendingNextStep, setPendingNextStep] = useState<"add-child" | "welcome">("welcome");
   const [tappedDemo, setTappedDemo] = useState(false);
+
+  function openAccountStep(next: "register" | "login") {
+    if (isNativeMorliApp()) {
+      setNativeGateNext(next);
+      return;
+    }
+    setStep(next);
+  }
 
   function handleAuth(
     session: AccountSession,
@@ -750,7 +761,7 @@ export function AccountGate({
                 variant="paper"
                 size="lg"
                 data-testid="welcome-create-account"
-                onClick={() => setStep("register")}
+                onClick={() => openAccountStep("register")}
                 className="w-full border-[#a5ed6e] bg-[#f6ffed] text-[#3f8f00]"
               >
                 <UserPlus className="h-4 w-4" /> Free Account
@@ -759,7 +770,7 @@ export function AccountGate({
                 variant="paper"
                 size="lg"
                 data-testid="welcome-sign-in"
-                onClick={() => setStep("login")}
+                onClick={() => openAccountStep("login")}
                 className="w-full border-[#84d8ff] bg-[#eef9ff] text-[#1488c4]"
               >
                 <LogIn className="h-4 w-4" /> Sign In
@@ -814,7 +825,7 @@ export function AccountGate({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep("register")}
+                  onClick={() => openAccountStep("register")}
                   className="shrink-0 text-xs font-extrabold text-[#1488c4] hover:underline"
                 >
                   Sync Free
@@ -879,6 +890,16 @@ export function AccountGate({
       <SiteFooter />
 
       {showPrivacy && <PrivacyNoticeModal onClose={() => setShowPrivacy(false)} />}
+      {nativeGateNext && (
+        <NativeParentGate
+          confirmLabel={nativeGateNext === "register" ? "Create Account" : "Sign In"}
+          onCancel={() => setNativeGateNext(null)}
+          onPassed={() => {
+            setStep(nativeGateNext);
+            setNativeGateNext(null);
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -914,8 +935,17 @@ export function ChildAccountSheet({
   const [view, setView] = useState<"list" | "add" | "edit" | "register" | "login" | "reset" | "recovery">("list");
   const [editingChild, setEditingChild] = useState<ChildProfile | null>(null);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [nativeGateNext, setNativeGateNext] = useState<"register" | "login" | null>(null);
   const [savedRecoveryCode, setSavedRecoveryCode] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+
+  function openAccountView(next: "register" | "login") {
+    if (isNativeMorliApp()) {
+      setNativeGateNext(next);
+      return;
+    }
+    setView(next);
+  }
 
   return (
     <div
@@ -1048,10 +1078,10 @@ export function ChildAccountSheet({
                     <span>Progress is saved on this device only.</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <Button size="md" onClick={() => setView("register")} className="w-full">
+                    <Button size="md" onClick={() => openAccountView("register")} className="w-full">
                       <UserPlus className="h-3.5 w-3.5" /> Create Free Account
                     </Button>
-                    <Button variant="paper" size="md" onClick={() => setView("login")} className="w-full">
+                    <Button variant="paper" size="md" onClick={() => openAccountView("login")} className="w-full">
                       <LogIn className="h-3.5 w-3.5" /> Sign In
                     </Button>
                   </div>
@@ -1130,6 +1160,16 @@ export function ChildAccountSheet({
       </div>
 
       {showPrivacy && <PrivacyNoticeModal onClose={() => setShowPrivacy(false)} />}
+      {nativeGateNext && (
+        <NativeParentGate
+          confirmLabel={nativeGateNext === "register" ? "Create Account" : "Sign In"}
+          onCancel={() => setNativeGateNext(null)}
+          onPassed={() => {
+            setView(nativeGateNext);
+            setNativeGateNext(null);
+          }}
+        />
+      )}
     </div>
   );
 }

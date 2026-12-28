@@ -1,0 +1,40 @@
+{
+  "identifier" : "A1B2C3D4",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "MORLIUNLOCKALL",
+      "localizations" : [
+        {
+          "description" : "Unlock Units 2 through 6, including letters, stories, and games.",
+          "displayName" : "Unlock all of Morli",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.nikhilpatel.morli.unlockall",
+      "referenceName" : "Unlock all of Morli",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "0",
+    "_developerTeamID" : "TEAMID",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

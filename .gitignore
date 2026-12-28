@@ -43,3 +43,12 @@ next-env.d.ts
 
 # optional local sync snapshots
 .data
+
+# Capacitor native shell
+/native/node_modules
+/native/www/*
+!/native/www/.gitkeep
+/native/ios/App/App/public
+/native/ios/App/build
+/native/ios/DerivedData
+/native/screenshots

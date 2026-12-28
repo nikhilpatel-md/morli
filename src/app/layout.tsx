@@ -6,6 +6,7 @@ import "@fontsource/noto-sans-gujarati/gujarati-400.css";
 import "@fontsource/noto-sans-gujarati/gujarati-700.css";
 import "./globals.css";
 import { HostBadgeInset } from "@/components/HostBadgeInset";
+import { NativeScreenshotDriver } from "@/components/NativeScreenshotDriver";
 
 // "" on Netlify, "/morli" on GitHub Pages (set at build time by next.config.ts).
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh antialiased">
         {children}
         <HostBadgeInset />
+        <NativeScreenshotDriver />
       </body>
     </html>
   );
