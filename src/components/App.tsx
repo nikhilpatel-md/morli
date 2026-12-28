@@ -3,6 +3,7 @@
 import { Download,
   BookHeart,
   BookOpen,
+  PenTool,
   Check,
   ChevronRight,
   Cloud,
@@ -78,6 +79,7 @@ import {
   nextRecommendedLesson,
   recordArcadeGame,
   recordLetterPractice,
+  recordTracedPractice,
   recordSpacedReview,
   recordDailyLearning,
   getOwnedStickers,
@@ -97,6 +99,7 @@ import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
 import { NameJigsaw } from "./NameJigsaw";
 import { WordBankView } from "./WordBankView";
+import { TracingPracticeView } from "./TracingPracticeView";
 import { GemShopModal } from "./GemShopModal";
 import { DailyStickerCard, StickerAlbumModal, StickerCelebration } from "./StickerAlbum";
 import { CertificateCelebration, MyCertificatesModal } from "./Certificates";
@@ -569,6 +572,10 @@ export function App() {
     updateActiveProgress((p) => recordQuest(recordDailyLearning(recordLetterPractice(p, letterGu)), "trace"));
   }
 
+  function handleCompleteTracePractice(itemId: string) {
+    updateActiveProgress((p) => recordQuest(recordDailyLearning(recordTracedPractice(p, itemId)), "trace"));
+  }
+
   function handleCompleteArcadeGame(gameId: ArcadeGameId, score: number, stars: number) {
     updateActiveProgress((p) => recordQuest(recordDailyLearning(recordArcadeGame(p, gameId, score, stars)), "play"));
   }
@@ -900,6 +907,34 @@ export function App() {
                   </div>
                 </div>
                 <Play className="h-6 w-6 shrink-0 fill-white" />
+              </button>
+
+              {/* v7.2: Direct Home card to Free Tracing Practice */}
+              <button
+                type="button"
+                data-testid="home-trace-btn"
+                onClick={() => {
+                  setTab("letters");
+                  setLetterSessionStartIdx(null);
+                }}
+                className="flex min-h-[58px] w-full items-center justify-between gap-3 rounded-3xl border-2 border-b-[4px] border-[#84d8ff] bg-[#eef9ff] px-5 py-3 text-left text-[#0c6998] shadow-sm transition active:translate-y-0.5 active:border-b-2 touch-manipulation"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-[#1488c4] shadow-xs">
+                    <PenTool className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1488c4]">
+                      Free Practice
+                    </div>
+                    <div className="text-sm font-extrabold leading-tight text-ink">
+                      Tracing Practice · Letters, Marks, Numbers &amp; Words
+                    </div>
+                  </div>
+                </div>
+                <span className="gu shrink-0 rounded-xl bg-white px-2.5 py-1 text-base font-bold text-[#1488c4]">
+                  ક ૧
+                </span>
               </button>
 
 
@@ -1433,75 +1468,18 @@ export function App() {
           </div>
         )}
 
-        {/* LETTERS TAB: CONTINUE CTA + MASTERY RING GRID */}
+        {/* TRACE TAB (v7.2 Free Tracing Practice: Vowels, Consonants, Vowel Marks, Numbers, Words) */}
         {tab === "letters" && (
-          <div className="flex flex-col gap-4" data-testid="letters-tab-view">
-            <div className="card flex flex-col gap-3.5 p-5">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-[#a5ed6e] bg-[#e8f8dc]">
-                  <span className="gu text-4xl font-bold text-[#3f8f00]">{nextLetter.gu}</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold uppercase tracking-wide text-[#46a302]">
-                    Continuous Script Practice · {practicedLettersCount}/{LETTERS.length} practiced
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-lg font-bold text-ink">
-                    <span>Next Letter: {nextLetter.latin}</span>
-                    <span className="inline-flex items-center gap-1 text-base font-bold text-soft">
-                      (<WordArt emoji={nextLetter.word.emoji} gu={nextLetter.word.gu} size="xs" /> {nextLetter.word.en})
-                    </span>
-                  </div>
-                  <div className="text-xs font-medium text-soft">
-                    Finish one letter and Morli automatically takes you to the next!
-                  </div>
-                </div>
-              </div>
-              <Button
-                onClick={() => setLetterSessionStartIdx(nextLetterIdx)}
-                data-testid="continue-letters-btn"
-                className="w-full uppercase tracking-wider"
-              >
-                <Play className="h-4 w-4 fill-current" />
-                {practicedLettersCount > 0 ? "Continue Letters" : "Practice Next Letter"}
-              </Button>
-            </div>
-
-            {LETTER_GROUPS.map((group) => {
-              const groupLetters = LETTERS.filter((l) => l.group === group.id);
-              return (
-                <section key={group.id} className="card p-4">
-                  <div className="mb-3">
-                    <h3 className="text-base font-bold text-ink">{group.label}</h3>
-                    <p className="text-xs font-medium text-soft">{group.tip}</p>
-                  </div>
-                  <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
-                    {groupLetters.map((letter) => {
-                      const idx = LETTERS.findIndex((l) => l.gu === letter.gu);
-                      const count = kidProgress.practicedLetters?.[letter.gu] ?? 0;
-                      const mastered = count >= LETTER_MASTERY_TARGET;
-                      return (
-                        <button
-                          key={letter.gu}
-                          type="button"
-                          data-testid={"letter-tile-" + idx}
-                          onClick={() => setLetterSessionStartIdx(idx)}
-                          className={cn(
-                            "duo-choice flex flex-col items-center gap-1 p-2.5 text-center touch-manipulation",
-                            mastered && "!border-[#ffc800] !bg-[#fffbeb]"
-                          )}
-                        >
-                          <div className="relative flex h-13 w-13 items-center justify-center">
-                            <LetterMasteryRing count={count} />
-                            <span className="gu text-2xl font-bold text-ink">{letter.gu}</span>
-                          </div>
-                          <span className="text-[11px] font-bold text-[#1488c4]">{letter.latin}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              );
-            })}
+          <div data-testid="letters-tab-view">
+            <TracingPracticeView
+              highestTaughtLevel={Math.max(
+                0,
+                ...LEVELS.filter((lv) => levelCompletion(kidProgress, lv.id).done > 0).map((lv) => lv.id)
+              )}
+              tracedPractice={kidProgress.tracedPractice ?? {}}
+              onCompleteTrace={handleCompleteTracePractice}
+              onOpenLetterSounds={() => setLetterSessionStartIdx(nextLetterIdx)}
+            />
           </div>
         )}
 
@@ -1987,7 +1965,7 @@ export function App() {
               { id: "words", label: "Words", icon: Sparkles },
               { id: "stories", label: "Stories", icon: BookHeart },
               { id: "games", label: "Games", icon: Gamepad2 },
-              { id: "letters", label: "Letters", icon: BookOpen },
+              { id: "letters", label: "Trace", icon: PenTool },
             ] as const
           ).map((item) => {
             const Icon = item.icon;

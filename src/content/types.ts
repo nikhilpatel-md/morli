@@ -314,6 +314,8 @@ export type KidProgress = {
   lastActiveDay: string | null;
   /** Practice count per Gujarati letter character in the Letters & Tracing tab */
   practicedLetters: Record<string, number>;
+  /** v7.2 Free Tracing Practice completion counts per item id (optional star/check) */
+  tracedPractice?: Record<string, number>;
   /** Completed interactive tap-the-word stories (storyId -> count) */
   completedStories: Record<string, number>;
   /** Completed end-of-unit games (levelId -> count) */

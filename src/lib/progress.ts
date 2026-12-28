@@ -79,6 +79,7 @@ export function emptyKidProgress(): KidProgress {
     streakDays: 0,
     lastActiveDay: null,
     practicedLetters: {},
+    tracedPractice: {},
     completedStories: {},
     completedUnitGames: {},
     arcadeStats: {},
@@ -1061,5 +1062,14 @@ export function recordDailyLearning(progress: KidProgress, now = Date.now()): Ki
     ...progress,
     stickers: next ? [...getOwnedStickers(progress), next.id] : getOwnedStickers(progress),
     stickerDays: { ...(progress.stickerDays ?? {}), [today]: next ? next.id : ALBUM_COMPLETE },
+  };
+}
+
+/** v7.2: Record a completed free-practice trace (optional star/checkmark, non-blocking). */
+export function recordTracedPractice(p: KidProgress, itemId: string): KidProgress {
+  const prev = p.tracedPractice ?? {};
+  return {
+    ...p,
+    tracedPractice: { ...prev, [itemId]: (prev[itemId] ?? 0) + 1 },
   };
 }

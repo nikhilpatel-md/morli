@@ -55,12 +55,14 @@ export function TraceCanvas({
   letter,
   onScore,
   clearSignal,
+  demoSignal = 0,
   guideOpacity = 1,
   showIdleBead = true,
 }: {
   letter: string;
   onScore: (score: TraceScore | null) => void;
   clearSignal: number;
+  demoSignal?: number;
   guideOpacity?: number;
   showIdleBead?: boolean;
 }) {
@@ -252,6 +254,13 @@ export function TraceCanvas({
     }, 60);
     return () => window.clearInterval(id);
   }, [showIdleBead, hasDrawn, demoState, continuousDemoPath.length]);
+
+  // External Replay Demo trigger
+  useEffect(() => {
+    if (demoSignal > 0) {
+      setDemoState({ strokeIdx: 0, step: 0 });
+    }
+  }, [demoSignal]);
 
   // Watch Demo smooth playback across all strokes in order
   useEffect(() => {

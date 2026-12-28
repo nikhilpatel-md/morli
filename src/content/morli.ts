@@ -136,6 +136,7 @@ import { questSpokenLines } from "@/content/quests";
 import { milestoneSpokenLines } from "@/content/milestones";
 import { wordBankSpokenLines, WORD_BANK } from "@/content/word-bank";
 import { matraDrillSpokenLines } from "@/content/matra-drills";
+import { tracingPracticeSpokenLines } from "@/content/tracing-practice";
 
 export function allSpoken(): string[] {
   const seen = new Set<string>();
@@ -148,6 +149,7 @@ export function allSpoken(): string[] {
   for (const line of milestoneSpokenLines()) add(line);
   for (const line of wordBankSpokenLines()) add(line);
   for (const line of matraDrillSpokenLines()) add(line);
+  for (const line of tracingPracticeSpokenLines()) add(line);
   add("અભિનંદન! તમને નવું પ્રમાણપત્ર મળ્યું!"); // v6.6 certificate celebration
   add(CHEER.gu);
   for (const word of PRAISE_WORDS) add(word);
