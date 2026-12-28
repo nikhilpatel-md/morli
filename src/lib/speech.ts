@@ -2,7 +2,7 @@ import { speechKey } from "./clip-plan";
 import { createSpeech, type SpeakResult } from "./speech-engine";
 
 const CLIP_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/voice/gu`;
-const VOICE_CACHE_NAME = "morli-voice-v7.2-tracing-practice";
+const VOICE_CACHE_NAME = "morli-voice-v7.3.1-pomegranate";
 
 /**
  * Morli v6.0 voice: built-in pre-rendered natural Gujarati clips in public/voice/gu.

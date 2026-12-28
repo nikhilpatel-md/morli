@@ -10,6 +10,7 @@ import {
 } from "@/lib/certificates";
 import { hydrateQuests, mergeQuests } from "@/lib/quests";
 import { hydrateMilestones, mergeMilestones } from "@/lib/milestones";
+import { hydrateStoryBeats, mergeStoryBeats } from "@/lib/companion";
 import {
   isYoungTrack,
   type AccountSession,
@@ -102,6 +103,7 @@ export function emptyKidProgress(): KidProgress {
     feathersSeen: 0,
     milestonesSeen: [],
     weekStarsSeen: [],
+    storyBeatsSeen: [],
   };
 }
 
@@ -223,6 +225,13 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
     ...certificateFields(raw),
     ...hydrateQuests(raw),
     ...milestoneFields(raw),
+    storyBeatsSeen: hydrateStoryBeats(raw, completedLessons),
+    tracedPractice:
+      raw.tracedPractice && typeof raw.tracedPractice === "object"
+        ? Object.fromEntries(
+            Object.entries(raw.tracedPractice).filter(([k, v]) => typeof k === "string" && typeof v === "number" && Number.isFinite(v) && v > 0)
+          )
+        : {},
   };
 }
 
@@ -473,6 +482,12 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     stickerDays: { ...(a.stickerDays ?? {}), ...(b.stickerDays ?? {}) },
     ...mergeQuests(a, b),
     ...mergeMilestones(a, b),
+    storyBeatsSeen: mergeStoryBeats(a, b),
+    tracedPractice: (() => {
+      const out: Record<string, number> = { ...(a.tracedPractice ?? {}) };
+      for (const [k, v] of Object.entries(b.tracedPractice ?? {})) out[k] = Math.max(out[k] ?? 0, v);
+      return out;
+    })(),
     certificates: mergeCertificates(a.certificates, b.certificates),
     certificatesSeen: Array.from(new Set([...(a.certificatesSeen ?? []), ...(b.certificatesSeen ?? [])])),
     bestStreakDays: Math.max(a.bestStreakDays ?? 0, b.bestStreakDays ?? 0, a.streakDays ?? 0, b.streakDays ?? 0),

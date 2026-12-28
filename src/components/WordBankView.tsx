@@ -82,7 +82,7 @@ export function WordBankView({
   }
 
   return (
-    <div data-testid="word-bank-view" className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-2"
+    <div data-testid="word-bank-view" className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4 px-4 pt-2"
       style={{ paddingBottom: "calc(110px + var(--host-badge-h, 0px))" }}>
       <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex items-center gap-3">
@@ -167,7 +167,7 @@ export function WordBankView({
       ) : (
         <>
           {/* Group Filter Chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setSelectedTag("all")}
