@@ -1,53 +1,23 @@
 "use client";
 
 import { Sparkles, Volume2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { MATRA_LADDER_CONSONANTS, MATRA_MARKS } from "@/content/matra-drills";
+import { useEffect, useRef, useState } from "react";
+import type { MagnetRound } from "@/lib/arcade";
 import { cn } from "@/lib/cn";
 import { playPop, playWhoosh } from "@/lib/sfx";
 import { say } from "@/lib/speech";
 
-type MagnetRound = {
-  base: string;
-  targetSign: string;
-  targetGu: string;
-  targetLatin: string;
-  markName: string;
-  distractorSigns: string[];
-};
-
-const CORE_SIGNS = ["ા", "િ", "ી", "ુ", "ૂ", "ે", "ો", "ં"];
-
-function buildMagnetRounds(count = 6): MagnetRound[] {
-  const marksBySign = new Map(MATRA_MARKS.map((m) => [m.sign, m]));
-  const rounds: MagnetRound[] = [];
-  for (let i = 0; i < count; i++) {
-    const cons = MATRA_LADDER_CONSONANTS[i % MATRA_LADDER_CONSONANTS.length];
-    const targetSign = CORE_SIGNS[(i * 3 + 1) % CORE_SIGNS.length];
-    const mark = marksBySign.get(targetSign)!;
-    const others = CORE_SIGNS.filter((s) => s !== targetSign)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
-    rounds.push({
-      base: cons.base,
-      targetSign,
-      targetGu: cons.base + targetSign,
-      targetLatin: cons.stem + mark.latinSuffix,
-      markName: mark.nameEn,
-      distractorSigns: [targetSign, ...others].sort(() => Math.random() - 0.5),
-    });
-  }
-  return rounds;
-}
-
 export function MatraMagnetGame({
+  initialRounds,
   onProgress,
   onFinish,
 }: {
+  initialRounds: MagnetRound[];
   onProgress: (done: number, score: number, combo: number) => void;
   onFinish: (score: number, mistakes: number) => void;
 }) {
-  const rounds = useMemo(() => buildMagnetRounds(6), []);
+  const [initial] = useState(initialRounds);
+  const rounds = initial;
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -66,7 +36,7 @@ export function MatraMagnetGame({
   function applySign(sign: string) {
     if (!current || snapped) return;
     const combined = current.base + sign;
-    void say(combined);
+    if (sign === current.targetSign) void say(combined);
     if (sign === current.targetSign) {
       playPop();
       setSnapped(combined);

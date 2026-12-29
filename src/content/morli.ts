@@ -138,6 +138,7 @@ import { wordBankSpokenLines, WORD_BANK } from "@/content/word-bank";
 import { matraDrillSpokenLines } from "@/content/matra-drills";
 import { tracingPracticeSpokenLines } from "@/content/tracing-practice";
 import { companionSpokenLines } from "@/content/companion";
+import { miniGameSpokenLines } from "@/content/mini-games";
 
 export function allSpoken(): string[] {
   const seen = new Set<string>();
@@ -152,6 +153,7 @@ export function allSpoken(): string[] {
   for (const line of matraDrillSpokenLines()) add(line);
   for (const line of tracingPracticeSpokenLines()) add(line);
   for (const line of companionSpokenLines()) add(line); // v7.3 companion moments
+  for (const line of miniGameSpokenLines()) add(line); // v7.4 mini-games
   add("અભિનંદન! તમને નવું પ્રમાણપત્ર મળ્યું!"); // v6.6 certificate celebration
   add(CHEER.gu);
   for (const word of PRAISE_WORDS) add(word);

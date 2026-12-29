@@ -1,4 +1,5 @@
-import { ALL_LESSONS, itemSpoken, LETTERS, LEVELS } from "@/content/morli";
+import { MATRA_MARKS } from "@/content/matra-drills";
+import { ALL_LESSONS, ITEM_BY_ID, itemSpoken, LEVELS } from "@/content/morli";
 import type { ArcadeGameId, KidProgress, TeachItem } from "@/content/types";
 
 export type ArcadePoolId = "learned" | 0 | 1 | 2 | 3 | 4 | 5;
@@ -138,27 +139,93 @@ export function splitGujaratiGraphemes(word: string): string[] {
   return out;
 }
 
+/** Everything this child has finished learning in lessons (plus older spaced-review items). */
+export function taughtGameItems(progress: KidProgress): TeachItem[] {
+  const learned: TeachItem[] = [];
+  for (const lesson of ALL_LESSONS) {
+    if ((progress.completedLessons?.[lesson.id] ?? 0) > 0) learned.push(...lesson.items);
+  }
+  for (const id of Object.keys(progress.spaced ?? {})) {
+    if (ITEM_BY_ID[id]) learned.push(ITEM_BY_ID[id]);
+  }
+  return dedupeByGu(learned);
+}
+
 /**
- * Returns the pool of Gujarati TeachItems for the selected filter:
- * - "learned": items from completed lessons (falling back to Unit 1 vowels & starters for brand-new kids)
- * - 0..5: items from that specific Unit
+ * Returns only items the child has already been taught.
+ * - "learned": all taught items
+ * - 0..5: taught items from that specific unit
+ * A brand-new child gets an empty pool and is invited to finish the first lesson.
  */
 export function getArcadePool(progress: KidProgress, poolId: ArcadePoolId): TeachItem[] {
-  if (poolId === "learned") {
-    const learned: TeachItem[] = [];
-    for (const lesson of ALL_LESSONS) {
-      if ((progress.completedLessons[lesson.id] ?? 0) > 0) {
-        learned.push(...lesson.items);
-      }
+  const learned = taughtGameItems(progress);
+  if (poolId === "learned") return learned;
+  const level = LEVELS[poolId];
+  if (!level) return [];
+  const allowed = new Set(learned.map((it) => it.gu));
+  return dedupeByGu(level.lessons.flatMap((l) => l.items).filter((it) => allowed.has(it.gu)));
+}
+
+/** Words and phrases taught in lessons, plus the picture words taught with each letter. */
+export function taughtWordItems(pool: TeachItem[]): TeachItem[] {
+  const direct = pool.filter((it) => it.kind === "word" || it.kind === "phrase");
+  const starts: TeachItem[] = [];
+  for (const it of pool) {
+    const w = it.startWord;
+    if (it.kind === "letter" && w && !w.isBonus) {
+      starts.push({
+        id: it.id + "-start",
+        gu: w.gu,
+        latin: w.latin,
+        en: w.en,
+        emoji: w.emoji,
+        mouthTip: "",
+        kind: "word",
+      });
     }
-    const deduped = dedupeByGu(learned);
-    if (deduped.length >= 6) return deduped;
-    // Brand-new child fallback: Unit 1 vowels અ-ઔ + Unit 1 starter items
-    const unit1 = dedupeByGu(LEVELS[0]?.lessons.flatMap((l) => l.items) ?? []);
-    return dedupeByGu([...deduped, ...unit1]);
   }
-  const level = LEVELS[poolId] ?? LEVELS[0];
-  return dedupeByGu(level.lessons.flatMap((l) => l.items));
+  return dedupeByGu([...direct, ...starts]);
+}
+
+export interface MagnetRound {
+  base: string;
+  targetSign: string;
+  targetGu: string;
+  targetLatin: string;
+  markName: string;
+  distractorSigns: string[];
+}
+
+/** Matra Magnet: only syllables and vowel signs from finished lessons. */
+export function buildMatraMagnetRounds(pool: TeachItem[], progress: KidProgress, count = 6): MagnetRound[] {
+  const signs = new Set<string>();
+  for (const lesson of ALL_LESSONS) {
+    if ((progress.completedLessons?.[lesson.id] ?? 0) <= 0) continue;
+    for (const it of lesson.items) if (it.matraBlend) signs.add(it.matraBlend.matra);
+    if (lesson.levelId === 4) {
+      for (const m of MATRA_MARKS) {
+        if (m.sign && lesson.title.startsWith(m.sign)) signs.add(m.sign);
+      }
+      if (lesson.id === "u5-4") signs.add("ૈ");
+      if (lesson.id === "u5-4b") signs.add("ૌ");
+    }
+  }
+  const targets = shuffle(pool.filter((it) => it.matraBlend && it.matraBlend.matra));
+  for (const t of targets) signs.add(t.matraBlend!.matra);
+  if (targets.length === 0 || signs.size < 2) return [];
+  return Array.from({ length: count }, (_, i) => {
+    const blend = targets[i % targets.length].matraBlend!;
+    const mark = MATRA_MARKS.find((m) => m.sign === blend.matra);
+    const others = shuffle([...signs].filter((sign) => sign !== blend.matra)).slice(0, 3);
+    return {
+      base: blend.base,
+      targetSign: blend.matra,
+      targetGu: blend.result,
+      targetLatin: blend.latin,
+      markName: mark?.nameEn ?? "",
+      distractorSigns: shuffle([blend.matra, ...others]),
+    };
+  });
 }
 
 export interface ChoiceRound {
@@ -169,21 +236,29 @@ export interface ChoiceRound {
 }
 
 function buildChoiceRounds(pool: TeachItem[], count: number, dedupeEmoji = false): ChoiceRound[] {
-  const usable = dedupeEmoji
-    ? pool.filter((it, idx, arr) => arr.findIndex((o) => o.emoji === it.emoji) === idx)
-    : pool;
-  const source = usable.length >= 4 ? usable : dedupeByGu([...usable, ...(LEVELS[0]?.lessons.flatMap((l) => l.items) ?? [])]);
+  const unique = dedupeByGu(pool);
+  const source = dedupeEmoji
+    ? unique.filter((it, idx, arr) => arr.findIndex((o) => o.emoji === it.emoji) === idx)
+    : unique;
+  if (source.length === 0) return [];
 
   const rounds: ChoiceRound[] = [];
-  const targets = shuffle(source);
+  let targets = shuffle(source);
   for (let i = 0; i < count; i++) {
+    if (i > 0 && i % source.length === 0) {
+      const last = targets[targets.length - 1];
+      targets = shuffle(source);
+      if (targets.length > 1 && targets[0].gu === last.gu) {
+        [targets[0], targets[1]] = [targets[1], targets[0]];
+      }
+    }
     const target = targets[i % targets.length];
     const distractors = shuffle(
       source.filter((o) => o.gu !== target.gu && (!dedupeEmoji || o.emoji !== target.emoji))
     ).slice(0, 3);
     const options = shuffle([target, ...distractors]);
     rounds.push({
-      id: `r-${i}-${target.id}`,
+      id: "r-" + i + "-" + target.id,
       target,
       sayText: itemSpoken(target),
       options,
@@ -216,15 +291,12 @@ export interface MemoryCard {
 
 export function buildMemoryFlipCards(pool: TeachItem[], isYoung: boolean): MemoryCard[] {
   const pairCount = isYoung ? 3 : 6;
-  const uniqueEmojiPool = pool.filter(
+  const unique = dedupeByGu(pool);
+  const uniqueEmojiPool = unique.filter(
     (it, idx, arr) => arr.findIndex((o) => o.emoji === it.emoji) === idx
   );
-  const fallbackPool = dedupeByGu([
-    ...uniqueEmojiPool,
-    ...ALL_LESSONS.flatMap((l) => l.items),
-  ]).filter((it, idx, arr) => arr.findIndex((o) => o.emoji === it.emoji) === idx);
-
-  const chosen = shuffle(fallbackPool).slice(0, pairCount);
+  const rest = unique.filter((it) => !uniqueEmojiPool.includes(it));
+  const chosen = shuffle([...shuffle(uniqueEmojiPool), ...shuffle(rest)].slice(0, pairCount));
   const cards: MemoryCard[] = [];
   for (const item of chosen) {
     const spoken = itemSpoken(item);
@@ -261,24 +333,20 @@ export interface WordRocketRound {
 }
 
 export function buildWordRocketRounds(pool: TeachItem[], count = 5): WordRocketRound[] {
-  // Collect real 2-to-4 akshara Gujarati vegetarian words from pool first, then curriculum WORD items
-  const fromPool = pool.filter((it) => {
+  // Only words this child has already been taught.
+  const candidates = taughtWordItems(pool).filter((it) => {
     if (it.kind === "phrase" || it.gu.includes(" ")) return false;
     const g = splitGujaratiGraphemes(it.gu);
     return g.length >= 2 && g.length <= 4;
   });
+  if (candidates.length === 0) return [];
 
-  const allCurriculumWords = dedupeByGu(
-    ALL_LESSONS.flatMap((l) => l.items).filter((it) => {
-      if (it.kind === "phrase" || it.gu.includes(" ")) return false;
-      const g = splitGujaratiGraphemes(it.gu);
-      return g.length >= 2 && g.length <= 4;
-    })
-  );
-
-  const candidates = dedupeByGu([...fromPool, ...allCurriculumWords]);
-  const chosen = shuffle(candidates).slice(0, count);
-  const distractorLetters = LETTERS.map((l) => l.gu);
+  const mixed = shuffle(candidates);
+  const chosen = Array.from({ length: count }, (_, i) => mixed[i % mixed.length]);
+  const distractorLetters = Array.from(new Set([
+    ...pool.filter((it) => it.kind === "letter" || it.kind === "matra").map((it) => it.gu),
+    ...candidates.flatMap((it) => splitGujaratiGraphemes(it.gu)),
+  ]));
 
   return chosen.map((item, idx) => {
     const answerTiles = splitGujaratiGraphemes(item.gu);
@@ -287,12 +355,12 @@ export function buildWordRocketRounds(pool: TeachItem[], count = 5): WordRocketR
     ).slice(0, answerTiles.length <= 2 ? 2 : 1);
     const bankTiles = shuffle(
       [...answerTiles, ...extras].map((text, tIdx) => ({
-        id: `t-${idx}-${tIdx}-${text}`,
+        id: "t-" + idx + "-" + tIdx + "-" + text,
         text,
       }))
     );
     return {
-      id: `wr-${idx}-${item.id}`,
+      id: "wr-" + idx + "-" + item.id,
       wordGu: item.gu,
       sayText: itemSpoken(item),
       latin: item.latin,
@@ -310,4 +378,20 @@ export function computeStars(correct: number, total: number): 1 | 2 | 3 {
   if (ratio >= 0.85) return 3;
   if (ratio >= 0.55) return 2;
   return 1;
+}
+
+/** Friendly reason a game cannot start yet, or null when it is ready. */
+export function arcadeLockReason(gameId: ArcadeGameId, pool: TeachItem[], progress: KidProgress): string | null {
+  if (taughtGameItems(progress).length < 2) return "Finish your first lesson to play with the words you learned!";
+  if (pool.length < 2) return "Finish a lesson in this unit to play here, or choose My Learned.";
+  if (gameId === "matra-magnet" && buildMatraMagnetRounds(pool, progress, 1).length === 0) {
+    return "Finish two vowel-sign lessons in Unit 5 to play Matra Magnet.";
+  }
+  if (gameId === "word-rocket" && buildWordRocketRounds(pool, 1).length === 0) {
+    return "Learn a word to launch the rocket, or choose My Learned.";
+  }
+  if (gameId === "picture-dash" && new Set(pool.map((it) => it.emoji)).size < 2) {
+    return "Learn one more picture to play in the garden.";
+  }
+  return null;
 }

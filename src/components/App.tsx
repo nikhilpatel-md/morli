@@ -78,6 +78,7 @@ import {
   removeChildProfile,
   nextRecommendedLesson,
   recordArcadeGame,
+  recordMiniGame,
   recordLetterPractice,
   recordTracedPractice,
   recordSpacedReview,
@@ -95,6 +96,8 @@ import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 import { SiteFooter } from "./SiteFooter";
 import { WordArt } from "./WordArt";
 import { ArcadeGameRunner } from "./ArcadeGameRunner";
+import { GameOfDayCard, MiniGameRunner } from "./MiniGames";
+import type { MiniGameId } from "@/content/mini-games";
 import { FestivalRunner } from "./FestivalRunner";
 import { GamesHub } from "./GamesHub";
 import { NameJigsaw } from "./NameJigsaw";
@@ -183,6 +186,7 @@ export function App() {
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
   const [activeGameLevelId, setActiveGameLevelId] = useState<number | null>(null);
   const [activeArcadeGameId, setActiveArcadeGameId] = useState<ArcadeGameId | null>(null);
+  const [activeMiniGameId, setActiveMiniGameId] = useState<MiniGameId | null>(null);
   const [activeFestivalId, setActiveFestivalId] = useState<FestivalId | null>(null);
   const [showGemShop, setShowGemShop] = useState(false);
   const [showNameJigsaw, setShowNameJigsaw] = useState(false);
@@ -669,6 +673,35 @@ export function App() {
     );
   }
 
+  // v7.4: short mini-games with taught words only
+  if (activeMiniGameId) {
+    return (
+      <main className="min-h-dvh bg-[#f9fafb] px-4 pt-4 pb-24">
+        <MiniGameRunner
+          key={activeChild.id + "-" + activeMiniGameId}
+          gameId={activeMiniGameId}
+          progress={kidProgress}
+          young={activeChild.track === "young"}
+          onExit={() => setActiveMiniGameId(null)}
+          onStartLesson={() => {
+            setActiveMiniGameId(null);
+            setActiveLessonId(nextRecommendedLesson(kidProgress).id);
+          }}
+          onComplete={(stars) =>
+            updateActiveProgress((p) => recordQuest(recordDailyLearning(recordMiniGame(p, activeMiniGameId, stars)), "play"))
+          }
+        />
+        {stickerCelebration}
+        {milestoneCelebration}
+        {milestoneViewer}
+        {featherCelebration}
+        {certificateCelebration}
+        {storyBeatCelebration}
+        {certificatesModal}
+      </main>
+    );
+  }
+
   // ACTIVE ARCADE GAME RUNNER
   if (activeArcadeGameId) {
     return (
@@ -680,6 +713,10 @@ export function App() {
           progress={kidProgress}
           poolId={arcadePoolId}
           onExit={() => setActiveArcadeGameId(null)}
+          onStartLesson={() => {
+            setActiveArcadeGameId(null);
+            setActiveLessonId(nextRecommendedLesson(kidProgress).id);
+          }}
           onComplete={(score, stars) => handleCompleteArcadeGame(activeArcadeGameId, score, stars)}
         />
       {stickerCelebration}
@@ -919,6 +956,8 @@ export function App() {
 
               {/* v7.3: Morli greets the child by time of day and reacts kindly to the streak */}
               <CompanionGreeting progress={kidProgress} childName={activeChild.name} />
+
+              <GameOfDayCard progress={kidProgress} onStart={setActiveMiniGameId} compact />
 
               {/* v7.2: Direct Home card to Free Tracing Practice */}
               <button
@@ -1515,6 +1554,7 @@ export function App() {
             onSelectPool={setArcadePoolId}
             onStartGame={(id) => setActiveArcadeGameId(id)}
             onStartFestival={(id) => setActiveFestivalId(id)}
+            onStartMiniGame={setActiveMiniGameId}
             onOpenShop={() => setShowGemShop(true)}
           />
         )}

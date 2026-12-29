@@ -287,3 +287,25 @@ a {
     print-color-adjust: exact;
   }
 }
+
+/* v7.4 mini-games: short, finite animations */
+@keyframes mini-pop {
+  0% { transform: scale(0.7); opacity: 0.4; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes mini-train-go {
+  0%, 100% { transform: translateX(0); }
+  35% { transform: translateX(-6px); }
+  70% { transform: translateX(5px); }
+}
+@keyframes mini-confetti-fall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(700px) rotate(540deg); opacity: 0; }
+}
+.mini-pop { animation: mini-pop 0.4s ease-out both; }
+.mini-train-go { animation: mini-train-go 0.8s ease-in-out 2; }
+.mini-confetti { animation: mini-confetti-fall 2.2s ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .mini-pop, .mini-train-go, .mini-confetti { animation: none; }
+}

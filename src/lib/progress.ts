@@ -9,6 +9,8 @@ import {
   mergeCertificates,
 } from "@/lib/certificates";
 import { hydrateQuests, mergeQuests } from "@/lib/quests";
+import { cleanSpotlightDays, SPOTLIGHT_GEMS, type MiniGameId } from "@/content/mini-games";
+import { gameOfTheDay } from "@/lib/mini-games";
 import { hydrateMilestones, mergeMilestones } from "@/lib/milestones";
 import { hydrateStoryBeats, mergeStoryBeats } from "@/lib/companion";
 import {
@@ -226,6 +228,7 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
     ...hydrateQuests(raw),
     ...milestoneFields(raw),
     storyBeatsSeen: hydrateStoryBeats(raw, completedLessons),
+    spotlightDays: cleanSpotlightDays(raw.spotlightDays),
     tracedPractice:
       raw.tracedPractice && typeof raw.tracedPractice === "object"
         ? Object.fromEntries(
@@ -483,6 +486,7 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     ...mergeQuests(a, b),
     ...mergeMilestones(a, b),
     storyBeatsSeen: mergeStoryBeats(a, b),
+    spotlightDays: { ...cleanSpotlightDays(a.spotlightDays), ...cleanSpotlightDays(b.spotlightDays) },
     tracedPractice: (() => {
       const out: Record<string, number> = { ...(a.tracedPractice ?? {}) };
       for (const [k, v] of Object.entries(b.tracedPractice ?? {})) out[k] = Math.max(out[k] ?? 0, v);
@@ -1086,5 +1090,42 @@ export function recordTracedPractice(p: KidProgress, itemId: string): KidProgres
   return {
     ...p,
     tracedPractice: { ...prev, [itemId]: (prev[itemId] ?? 0) + 1 },
+  };
+}
+
+/** v7.4: finish a new mini-game. The first game of the day completed on that day gives fixed bonus gems. */
+export function recordMiniGame(
+  progress: KidProgress,
+  gameId: MiniGameId,
+  stars: number,
+  now = Date.now()
+): KidProgress {
+  const streak = bumpStreak(progress, now);
+  const clamped = Math.max(1, Math.min(3, Math.round(stars)));
+  const today = localDateKey(now);
+  const days = cleanSpotlightDays(progress.spotlightDays);
+  const earnsSpotlight = !days[today] && gameOfTheDay(now).id === gameId;
+  if (earnsSpotlight) days[today] = gameId;
+  const key = "mini-" + gameId;
+  const prev = (progress.arcadeStats ?? {})[key];
+  const score = clamped * 50;
+  return {
+    ...progress,
+    stars: progress.stars + clamped,
+    xp: progress.xp + (clamped === 3 ? 20 : clamped === 2 ? 15 : 10),
+    streakDays: streak.streakDays,
+    lastActiveDay: streak.lastActiveDay,
+    restDayUsedWeek: streak.restDayUsedWeek,
+    restDaySavedAt: streak.restDaySavedAt,
+    bonusGems: (progress.bonusGems ?? 0) + (earnsSpotlight ? SPOTLIGHT_GEMS : 0),
+    spotlightDays: days,
+    arcadeStats: {
+      ...(progress.arcadeStats ?? {}),
+      [key]: {
+        bestScore: Math.max(prev?.bestScore ?? 0, score),
+        bestStars: Math.max(prev?.bestStars ?? 0, clamped),
+        plays: (prev?.plays ?? 0) + 1,
+      },
+    },
   };
 }

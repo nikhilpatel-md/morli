@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { isYoungTrack, type ArcadeGameId, type KidId, type KidProgress } from "@/content/types";
 import {
   ARCADE_GAMES,
+  arcadeLockReason,
+  buildMatraMagnetRounds,
   buildBalloonPopRounds,
   buildKiteCatchRounds,
   buildMemoryFlipCards,
@@ -43,6 +45,7 @@ export function ArcadeGameRunner({
   progress,
   poolId,
   onExit,
+  onStartLesson,
   onComplete,
 }: {
   gameId: ArcadeGameId;
@@ -50,6 +53,7 @@ export function ArcadeGameRunner({
   progress: KidProgress;
   poolId: ArcadePoolId;
   onExit: () => void;
+  onStartLesson?: () => void;
   onComplete: (score: number, stars: number) => void;
 }) {
   const young = isYoungTrack(kidId);
@@ -97,10 +101,18 @@ export function ArcadeGameRunner({
     [gameId, pool, playNonce]
   );
 
+  const magnetRounds = useMemo(
+    () => (gameId === "matra-magnet" ? buildMatraMagnetRounds(pool, progress, 6) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gameId, pool, playNonce]
+  );
+
   const totalSteps =
     gameId === "memory-flip"
       ? Math.max(1, Math.floor(memoryCards.length / 2))
-      : gameId === "word-rocket"
+      : gameId === "sound-match"
+        ? 2 * Math.min(4, pool.length)
+        : gameId === "word-rocket"
         ? Math.max(1, rocketRounds.length)
         : gameId === "matra-magnet" || gameId === "letter-catch"
           ? 6
@@ -221,6 +233,25 @@ export function ArcadeGameRunner({
     );
   }
 
+  const lockReason = arcadeLockReason(gameId, pool, progress);
+  if (lockReason) {
+    return (
+      <div data-testid="arcade-locked" className="mx-auto mt-8 flex max-w-md flex-col items-center gap-4 rounded-3xl border-2 border-[#d9f99d] bg-white p-6 text-center shadow-sm">
+        <div className="text-5xl" aria-hidden>{meta.icon}</div>
+        <h1 className="text-xl font-extrabold text-ink">{meta.title}</h1>
+        <p className="text-base font-semibold text-soft">{lockReason}</p>
+        {onStartLesson && (
+          <Button type="button" data-testid="arcade-start-lesson" onClick={onStartLesson} className="min-h-12 w-full">
+            Continue Learning
+          </Button>
+        )}
+        <Button type="button" variant="paper" data-testid="arcade-locked-back" onClick={onExit} className="min-h-12 w-full">
+          More Games
+        </Button>
+      </div>
+    );
+  }
+
   const pct = Math.min(100, Math.round((stepDone / totalSteps) * 100));
 
   return (
@@ -318,6 +349,7 @@ export function ArcadeGameRunner({
       {gameId === "matra-magnet" && (
         <MatraMagnetGame
           key={playNonce}
+          initialRounds={magnetRounds}
           onProgress={(step, sc, cb) => {
             setStepDone(step);
             setScore(sc);

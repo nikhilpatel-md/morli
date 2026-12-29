@@ -364,5 +364,7 @@ export type KidProgress = {
   weekStarsSeen?: string[];
   /** v7.3 Companion story beats: unit ids whose tiny Morli story has been shown */
   storyBeatsSeen?: number[];
+  /** v7.4: local day -> game of the day finished that day. Each day gives one play ticket. */
+  spotlightDays?: Record<string, import("./mini-games").MiniGameId>;
 };
 

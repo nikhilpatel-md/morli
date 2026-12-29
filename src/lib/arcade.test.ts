@@ -27,20 +27,20 @@ describe("Morli v5.5 Games Arcade", () => {
     ]);
   });
 
-  it("respects My Learned pool and falls back to Unit 1 for brand-new children", () => {
+  it("offers no arcade items before the first lesson and then only taught items", () => {
     const fresh = emptyKidProgress();
-    const fallbackPool = getArcadePool(fresh, "learned");
-    expect(fallbackPool.length).toBeGreaterThanOrEqual(6);
+    expect(getArcadePool(fresh, "learned")).toEqual([]);
+    expect(getArcadePool(fresh, 1)).toEqual([]);
 
     const progressed = {
       ...emptyKidProgress(),
       completedLessons: Object.fromEntries(ALL_LESSONS.slice(0, 6).map((l) => [l.id, 1])),
     };
     const learnedPool = getArcadePool(progressed, "learned");
+    const taught = new Set(ALL_LESSONS.slice(0, 6).flatMap((l) => l.items.map((i) => i.gu)));
     expect(learnedPool.length).toBeGreaterThanOrEqual(6);
-
-    const unit2Pool = getArcadePool(fresh, 1);
-    expect(unit2Pool.length).toBeGreaterThanOrEqual(4);
+    expect(learnedPool.every((it) => taught.has(it.gu))).toBe(true);
+    expect(getArcadePool(progressed, 1)).toEqual([]);
   });
 
   it("splits Gujarati words into intact akshara graphemes without detaching matras", () => {
@@ -50,7 +50,10 @@ describe("Morli v5.5 Games Arcade", () => {
   });
 
   it("builds valid non-duplicate rounds for all 5 games with 100% vegetarian content", () => {
-    const pool = getArcadePool(emptyKidProgress(), "learned");
+    const pool = getArcadePool({
+      ...emptyKidProgress(),
+      completedLessons: Object.fromEntries(ALL_LESSONS.map((l) => [l.id, 1])),
+    }, "learned");
     const banned = new Set([...(forbidden.gu ?? []), ...(forbidden.en ?? [])].map((s: string) => s.toLowerCase()));
 
     const balloons = buildBalloonPopRounds(pool, 8);

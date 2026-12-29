@@ -1,11 +1,14 @@
 "use client";
 
-import { Gem, Play, Sparkles, Star, Trophy } from "lucide-react";
+import { Gem, Lock, Play, Sparkles, Star, Trophy } from "lucide-react";
 import { FESTIVAL_EVENTS, type FestivalId } from "@/content/festivals";
 import { LEVELS } from "@/content/morli";
 import type { ArcadeGameId, KidProgress } from "@/content/types";
 import { ARCADE_GAMES, getArcadePool, type ArcadePoolId } from "@/lib/arcade";
 import { cn } from "@/lib/cn";
+import type { MiniGameId } from "@/content/mini-games";
+import { arcadeLockReason } from "@/lib/arcade";
+import { GameOfDayCard, MiniGamesList } from "./MiniGames";
 
 const POOL_OPTIONS: { id: ArcadePoolId; label: string }[] = [
   { id: "learned", label: "✨ My Learned" },
@@ -20,6 +23,7 @@ export function GamesHub({
   onSelectPool,
   onStartGame,
   onStartFestival,
+  onStartMiniGame,
   onOpenShop,
 }: {
   childName: string;
@@ -29,6 +33,7 @@ export function GamesHub({
   onSelectPool: (id: ArcadePoolId) => void;
   onStartGame: (gameId: ArcadeGameId) => void;
   onStartFestival: (id: FestivalId) => void;
+  onStartMiniGame: (id: MiniGameId) => void;
   onOpenShop: () => void;
 }) {
   const stats = progress.arcadeStats ?? {};
@@ -47,7 +52,7 @@ export function GamesHub({
           </div>
           <h1 className="mt-0.5 text-xl font-extrabold leading-tight">Gujarati Games</h1>
           <p className="mt-0.5 text-xs font-medium text-white/90">
-            Play 5 fun games with natural Gujarati voices!
+            Play with words you have learned and hear natural Gujarati voices!
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-center rounded-2xl bg-white/20 px-3 py-2 text-center">
@@ -58,6 +63,9 @@ export function GamesHub({
           <span className="text-[10px] font-bold uppercase tracking-wider text-white/90">Stars</span>
         </div>
       </div>
+
+      <GameOfDayCard progress={progress} onStart={onStartMiniGame} />
+      <MiniGamesList progress={progress} onStart={onStartMiniGame} />
 
       {/* Quick Gem Shop Button (#15) */}
       <button
@@ -150,7 +158,7 @@ export function GamesHub({
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-extrabold uppercase tracking-wider text-soft">
-            Practice Pool
+            Practice Pool · Only words you learned
           </span>
           <span className="text-xs font-bold text-[#1488c4]">
             {poolItems.length} Gujarati {poolItems.length === 1 ? "item" : "items"} ready
@@ -213,6 +221,9 @@ export function GamesHub({
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs leading-snug text-soft">{game.subtitle}</p>
+                {arcadeLockReason(game.id, poolItems, progress) && (
+                  <p className="mt-1 text-xs font-bold text-[#9a4d00]">{arcadeLockReason(game.id, poolItems, progress)}</p>
+                )}
                 <div className="mt-2 flex items-center gap-2.5">
                   <span className="inline-flex items-center gap-0.5" aria-label={`${stars} of 3 stars`}>
                     {[1, 2, 3].map((n) => (
@@ -235,6 +246,11 @@ export function GamesHub({
                 </div>
               </div>
 
+              {arcadeLockReason(game.id, poolItems, progress) ? (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f3f4f6] text-soft" aria-label="Learn more to open this game">
+                  <Lock className="h-5 w-5" />
+                </span>
+              ) : (
               <button
                 type="button"
                 data-testid={`play-${game.id}`}
@@ -245,6 +261,7 @@ export function GamesHub({
                 <Play className="h-4 w-4 fill-current" />
                 Play
               </button>
+              )}
             </div>
           );
         })}
