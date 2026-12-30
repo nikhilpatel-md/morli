@@ -20,8 +20,11 @@ export function GemShopModal({
   onBuy,
   onEquip,
   onClose,
+  streakNote,
 }: {
   progress: KidProgress;
+  /** v7.7: the forgiving streak line, moved here from the Learn tab */
+  streakNote?: string;
   onBuy: (itemId: string) => void;
   onEquip: (itemId: string) => void;
   onClose: () => void;
@@ -71,6 +74,13 @@ export function GemShopModal({
             </button>
           </div>
         </div>
+
+        {streakNote && (
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[#ffe2c2] bg-[#fffaf2] px-3.5 py-2 text-xs font-bold text-[#9a4d00]" data-testid="forgiving-streak-badge">
+            <span aria-hidden>🛡️</span>
+            <span>{streakNote}</span>
+          </div>
+        )}
 
         {/* Live Morli Preview */}
         <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#e5e7eb] bg-gradient-to-r from-[#f0fdf4] via-[#fffbeb] to-[#eef9ff] px-4 py-3">
