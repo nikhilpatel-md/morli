@@ -96,6 +96,9 @@ import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 import { SiteFooter } from "./SiteFooter";
 import { WordArt } from "./WordArt";
 import { ArcadeGameRunner } from "./ArcadeGameRunner";
+import { ParentWeeklyRecap, WeeklyRecapHomeCard } from "./ParentWeeklyRecap";
+import { useRecapTimer } from "@/lib/use-recap-timer";
+import { logRecapAnswer, logRecapMiss, logRecapTime } from "@/lib/recap-history";
 import { GameOfDayCard, MiniGameRunner } from "./MiniGames";
 import type { MiniGameId } from "@/content/mini-games";
 import { FestivalRunner } from "./FestivalRunner";
@@ -200,6 +203,7 @@ export function App() {
   const [arcadePoolId, setArcadePoolId] = useState<ArcadePoolId>("learned");
   const [letterSessionStartIdx, setLetterSessionStartIdx] = useState<number | null>(null);
   const [showParents, setShowParents] = useState(false);
+  const [recapView, setRecapView] = useState<null | { unlocked: boolean }>(null);
   const [parentChallenge, setParentChallenge] = useState<ParentMathChallenge | null>(null);
   const [parentGateInput, setParentGateInput] = useState("");
   const [parentGateError, setParentGateError] = useState(false);
@@ -355,6 +359,24 @@ export function App() {
   }, [ready, kidProgress, state.greeting]);
 
   const activeGreeting: GreetingId = state.greeting ?? "jsn";
+
+  // v7.5: learning time for the parent weekly recap.
+  const recapChildId = ready && activeChild ? activeChild.id : null;
+  const recapLearning = Boolean(
+    activeLessonId || activeStoryId || activeMiniGameId || activeArcadeGameId || activeFestivalId ||
+    activeGameLevelId !== null || letterSessionStartIdx !== null || tab === "review" || tab === "letters"
+  );
+  useRecapTimer(
+    recapChildId,
+    recapLearning && !showParents && !parentChallenge && !recapView && !showAccountSheet,
+    (childId, seconds) => {
+      setState((prev) => {
+        const c = prev.children.find((ch) => ch.id === childId);
+        if (!c) return prev;
+        return updateChildProfile(prev, childId, { progress: logRecapTime(c.progress, seconds) });
+      });
+    }
+  );
 
   function handleGreetingChange(next: GreetingId) {
     setState((prev) => ({ ...prev, greeting: next }));
@@ -520,7 +542,7 @@ export function App() {
   function handleSpacedHit(itemId: string, correct: boolean) {
     updateActiveProgress((p) => {
       // Review answers happen mid-lesson too, so the daily sticker is only awarded when an activity finishes.
-      return { ...p, spaced: recordSpacedReview(p.spaced, itemId, correct) };
+      return { ...logRecapAnswer(p, itemId, correct), spaced: recordSpacedReview(p.spaced, itemId, correct) };
     });
   }
 
@@ -528,6 +550,10 @@ export function App() {
     const lesson = LESSON_BY_ID[lessonId];
     if (!lesson) return;
     updateActiveProgress((p) => recordQuest(recordDailyLearning(completeLesson(p, lesson, stars)), "learn"));
+  }
+
+  function handleRecapMiss(itemId: string) {
+    updateActiveProgress((p) => logRecapMiss(p, itemId));
   }
 
   function handleCompleteStory(storyId: string) {
@@ -690,6 +716,7 @@ export function App() {
           onComplete={(stars) =>
             updateActiveProgress((p) => recordQuest(recordDailyLearning(recordMiniGame(p, activeMiniGameId, stars)), "play"))
           }
+          onMiss={handleRecapMiss}
         />
         {stickerCelebration}
         {milestoneCelebration}
@@ -829,6 +856,7 @@ export function App() {
           onComplete={(stars) => handleCompleteLesson(lesson.id, stars)}
           onNextLesson={(nextId) => setActiveLessonId(nextId)}
           onSpacedHit={handleSpacedHit}
+          onRecapMiss={handleRecapMiss}
         />
       {stickerCelebration}
       {milestoneCelebration}
@@ -1062,6 +1090,9 @@ export function App() {
                 <span className="text-soft" aria-hidden>{missionOpen ? "▴" : "▾"}</span>
               </button>
             </div>
+
+            {/* v7.5: parent weekly recap */}
+            <WeeklyRecapHomeCard onOpen={() => setRecapView({ unlocked: false })} />
 
             {/* Today's Family Mission Card (#16) */}
             {missionOpen && (
@@ -1660,6 +1691,15 @@ export function App() {
         </div>
       )}
 
+      {recapView && (
+        <ParentWeeklyRecap
+          childrenProfiles={state.children}
+          initialChildId={activeChild.id}
+          unlocked={recapView.unlocked}
+          onClose={() => setRecapView(null)}
+        />
+      )}
+
       {/* Parents Info Modal (v6.0, Protected) */}
       {showParents && (
         <div
@@ -1708,6 +1748,23 @@ export function App() {
                 );
               })}
             </div>
+
+            {/* v7.5 Parent weekly recap */}
+            <button
+              type="button"
+              data-testid="parent-open-weekly-recap"
+              onClick={() => {
+                setShowParents(false);
+                setRecapView({ unlocked: true });
+              }}
+              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#b9e4da] bg-[#f1fbf7] p-3.5 text-left touch-manipulation"
+            >
+              <span className="min-w-0">
+                <span className="block text-base font-extrabold text-ink">Weekly recap</span>
+                <span className="block text-xs text-soft">Lessons, letters, words, practice days, stickers, and words to practice</span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[#0f766e]" aria-hidden />
+            </button>
 
             {/* v6.6 Share with a friend (grown-ups) */}
             <ShareMorliCard />

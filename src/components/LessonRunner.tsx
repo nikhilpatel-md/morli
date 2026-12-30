@@ -1,5 +1,7 @@
 "use client";
 
+import { recapIdsForText } from "@/lib/weekly-recap";
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -45,6 +47,7 @@ export function LessonRunner({
   onExit,
   onComplete,
   onSpacedHit,
+  onRecapMiss,
   onNextLesson,
 }: {
   lesson: Lesson;
@@ -53,6 +56,7 @@ export function LessonRunner({
   onExit: () => void;
   onComplete: (stars: number) => void;
   onSpacedHit: (itemId: string, correct: boolean) => void;
+  onRecapMiss?: (itemId: string) => void;
   onNextLesson?: (nextLessonId: string) => void;
 }) {
   const queue = useMemo(() => buildLessonQueue(lesson, kidId), [lesson, kidId]);
@@ -292,6 +296,10 @@ export function LessonRunner({
     }
   }
 
+  function reportRecapMiss(gu: string) {
+    for (const id of recapIdsForText(gu)) onRecapMiss?.(id);
+  }
+
   function handlePairTapRight(entry: MatchPairEntry) {
     if (!current || current.kind !== "match-pairs") return;
     if (!selectedLeft || matchedPairs[entry.id]) return;
@@ -308,6 +316,7 @@ export function LessonRunner({
       }
     } else {
       setMistakes((m) => m + 1);
+      reportRecapMiss(entry.leftGu);
       setShakeRightId(entry.id);
       setTimeout(() => setShakeRightId(null), 420);
     }
@@ -338,7 +347,10 @@ export function LessonRunner({
         setPraise(celebrateCorrect());
       }
     } else {
-      if (!alreadyScored) setMistakes((m) => m + 1);
+      if (!alreadyScored) {
+        setMistakes((m) => m + 1);
+        reportRecapMiss(targetGu);
+      }
       setFeedback("wrong");
       setWrongMsg(`Correct order: ${targetGu}`);
       void saySlow(targetGu);
@@ -358,7 +370,10 @@ export function LessonRunner({
         setPraise(celebrateCorrect());
       }
     } else {
-      if (!alreadyScored) setMistakes((m) => m + 1);
+      if (!alreadyScored) {
+        setMistakes((m) => m + 1);
+        reportRecapMiss(targetGu);
+      }
       setFeedback("wrong");
       setWrongMsg(`You tapped ${gu}. Listen again and find ${targetGu}!`);
     }

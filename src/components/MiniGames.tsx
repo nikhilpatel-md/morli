@@ -158,6 +158,7 @@ type RunnerProps = {
   onExit: () => void;
   onStartLesson: () => void;
   onComplete: (stars: number) => void;
+  onMiss?: (itemId: string) => void;
 };
 
 export function MiniGameRunner(props: RunnerProps) {
@@ -169,7 +170,7 @@ function Picture({ item, size = "lg" }: { item: TeachItem; size?: "sm" | "md" | 
   return <WordArt emoji={item.emoji} gu={item.gu} size={size} />;
 }
 
-function MiniGameSession({ gameId, progress, young, onExit, onStartLesson, onComplete, onReplay }: RunnerProps & { onReplay: () => void }) {
+function MiniGameSession({ gameId, progress, young, onExit, onStartLesson, onComplete, onMiss, onReplay }: RunnerProps & { onReplay: () => void }) {
   const game = miniGameById(gameId);
   const [rounds] = useState<MiniRound[]>(() => buildMiniRounds(gameId, progress, young));
   const [idx, setIdx] = useState(0);
@@ -269,6 +270,7 @@ function MiniGameSession({ gameId, progress, young, onExit, onStartLesson, onCom
     setWrong((w) => (w.includes(key) ? w : [...w, key]));
     setRoundMistakes((n) => n + 1);
     if (roundMistakes === 0) setMissedRounds((n) => n + 1);
+    onMiss?.(gameId === "little-train" ? (round.sequence[boarded] ?? round.target).id : round.target.id);
     if (roundMistakes + 1 >= 2) setHint(true);
   }
 

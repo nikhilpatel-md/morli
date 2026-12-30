@@ -366,5 +366,7 @@ export type KidProgress = {
   storyBeatsSeen?: number[];
   /** v7.4: local day -> game of the day finished that day. Each day gives one play ticket. */
   spotlightDays?: Record<string, import("./mini-games").MiniGameId>;
+  /** v7.5 Parent weekly recap: dated lessons, practice time, and tricky items */
+  recapHistory?: import("@/lib/recap-history").RecapHistory;
 };
 

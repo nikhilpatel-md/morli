@@ -267,7 +267,7 @@ export function ReviewRunner({
           </Button>
         ) : (
           <div className="mt-2 rounded-2xl border-2 border-[#e5e7eb] bg-[#f9fafb] p-3.5 text-sm font-medium text-soft">
-            Finish Lesson 0.1 first and your learned words will appear right here for daily review!
+            Finish Lesson 1.1 first and your learned words will appear right here for daily review!
           </div>
         )}
 

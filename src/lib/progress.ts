@@ -1,3 +1,5 @@
+import { hydrateRecap, logRecapActivity, logRecapLesson, mergeRecapHistory } from "@/lib/recap-history";
+import { recapIdsForText, recapIdsForTracing } from "@/lib/weekly-recap";
 import { ALL_LESSONS, ITEM_BY_ID, LETTERS, LEVELS } from "@/content/morli";
 import { DEFAULT_EQUIPPED_SHOP, SHOP_ITEM_BY_ID } from "@/content/shop";
 import { localDateKey } from "@/content/missions";
@@ -229,6 +231,7 @@ export function hydrateKid(raw?: Partial<KidProgress>, keepLessonIds = true): Ki
     ...milestoneFields(raw),
     storyBeatsSeen: hydrateStoryBeats(raw, completedLessons),
     spotlightDays: cleanSpotlightDays(raw.spotlightDays),
+    ...hydrateRecap(raw),
     tracedPractice:
       raw.tracedPractice && typeof raw.tracedPractice === "object"
         ? Object.fromEntries(
@@ -487,6 +490,7 @@ export function mergeKidProgress(a: KidProgress, b: KidProgress): KidProgress {
     ...mergeMilestones(a, b),
     storyBeatsSeen: mergeStoryBeats(a, b),
     spotlightDays: { ...cleanSpotlightDays(a.spotlightDays), ...cleanSpotlightDays(b.spotlightDays) },
+    ...mergeRecapHistory(a, b),
     tracedPractice: (() => {
       const out: Record<string, number> = { ...(a.tracedPractice ?? {}) };
       for (const [k, v] of Object.entries(b.tracedPractice ?? {})) out[k] = Math.max(out[k] ?? 0, v);
@@ -725,7 +729,7 @@ export function recordSpacedReview(
 }
 
 /** Marks a lesson complete, awards stars + XP, updates streak, unlocks level mastery on checks, and schedules taught items. */
-export function completeLesson(
+function base_completeLesson(
   progress: KidProgress,
   lesson: Lesson,
   earnedStars = 3,
@@ -758,7 +762,7 @@ export function completeLesson(
 }
 
 /** Records one traced/practiced letter in the Letters tab, awards +5 XP, and updates streak. */
-export function recordLetterPractice(
+function base_recordLetterPractice(
   progress: KidProgress,
   letterGu: string,
   now = Date.now()
@@ -780,7 +784,7 @@ export function recordLetterPractice(
 }
 
 /** Marks an interactive tap-the-word story complete (+25 XP, +3 stars, streak update). */
-export function completeStory(
+function base_completeStory(
   progress: KidProgress,
   storyId: string,
   now = Date.now()
@@ -802,7 +806,7 @@ export function completeStory(
 }
 
 /** Records a completed Games Arcade run, updates best score/stars, awards +10..+20 XP, and bumps streak. */
-export function recordArcadeGame(
+function base_recordArcadeGame(
   progress: KidProgress,
   gameId: ArcadeGameId,
   score: number,
@@ -833,7 +837,7 @@ export function recordArcadeGame(
 }
 
 /** Marks an end-of-unit mini-game complete (+30 XP, +3 stars, streak update). */
-export function completeUnitGame(
+function base_completeUnitGame(
   progress: KidProgress,
   levelId: number,
   now = Date.now()
@@ -996,7 +1000,7 @@ export function isMissionCompletedToday(progress: KidProgress, now = Date.now())
 }
 
 /** Marks today's Daily Family Mission complete (once per day) and awards bonus gems (#16). */
-export function completeDailyMission(
+function base_completeDailyMission(
   progress: KidProgress,
   missionId: string,
   rewardGems = 15,
@@ -1020,7 +1024,7 @@ export function completeDailyMission(
 }
 
 /** Marks a Festival Event complete, awards bonus gems, and bumps streak (#17). */
-export function completeFestival(
+function base_completeFestival(
   progress: KidProgress,
   festivalId: string,
   rewardGems = 20,
@@ -1085,7 +1089,7 @@ export function recordDailyLearning(progress: KidProgress, now = Date.now()): Ki
 }
 
 /** v7.2: Record a completed free-practice trace (optional star/checkmark, non-blocking). */
-export function recordTracedPractice(p: KidProgress, itemId: string): KidProgress {
+function base_recordTracedPractice(p: KidProgress, itemId: string): KidProgress {
   const prev = p.tracedPractice ?? {};
   return {
     ...p,
@@ -1094,7 +1098,7 @@ export function recordTracedPractice(p: KidProgress, itemId: string): KidProgres
 }
 
 /** v7.4: finish a new mini-game. The first game of the day completed on that day gives fixed bonus gems. */
-export function recordMiniGame(
+function base_recordMiniGame(
   progress: KidProgress,
   gameId: MiniGameId,
   stars: number,
@@ -1128,4 +1132,42 @@ export function recordMiniGame(
       },
     },
   };
+}
+
+// v7.5: each finished activity is also saved with its date for the parent weekly recap.
+export function completeLesson(progress: KidProgress, lesson: Lesson, earnedStars = 3, now = Date.now()): KidProgress {
+  return logRecapLesson(progress, base_completeLesson(progress, lesson, earnedStars, now), lesson, now);
+}
+
+export function recordLetterPractice(progress: KidProgress, letterGu: string, now = Date.now()): KidProgress {
+  return logRecapActivity(base_recordLetterPractice(progress, letterGu, now), now, recapIdsForText(letterGu));
+}
+
+export function completeStory(progress: KidProgress, storyId: string, now = Date.now()): KidProgress {
+  return logRecapActivity(base_completeStory(progress, storyId, now), now);
+}
+
+export function recordArcadeGame(progress: KidProgress, gameId: ArcadeGameId, score: number, earnedStars: number, now = Date.now()): KidProgress {
+  return logRecapActivity(base_recordArcadeGame(progress, gameId, score, earnedStars, now), now);
+}
+
+export function completeUnitGame(progress: KidProgress, levelId: number, now = Date.now()): KidProgress {
+  return logRecapActivity(base_completeUnitGame(progress, levelId, now), now);
+}
+
+export function completeDailyMission(progress: KidProgress, missionId: string, rewardGems = 15, now = Date.now()): KidProgress {
+  const next = base_completeDailyMission(progress, missionId, rewardGems, now);
+  return next === progress ? next : logRecapActivity(next, now);
+}
+
+export function completeFestival(progress: KidProgress, festivalId: string, rewardGems = 20, now = Date.now()): KidProgress {
+  return logRecapActivity(base_completeFestival(progress, festivalId, rewardGems, now), now);
+}
+
+export function recordTracedPractice(p: KidProgress, itemId: string): KidProgress {
+  return logRecapActivity(base_recordTracedPractice(p, itemId), Date.now(), recapIdsForTracing(itemId));
+}
+
+export function recordMiniGame(progress: KidProgress, gameId: MiniGameId, stars: number, now = Date.now()): KidProgress {
+  return logRecapActivity(base_recordMiniGame(progress, gameId, stars, now), now);
 }
