@@ -48,7 +48,7 @@ const WORD_ITEM = (
 export const LEVEL_0: Level = {
   id: 0,
   title: "First Vowels",
-  subtitle: "Meet અ through ઔ — hear, match & trace",
+  subtitle: "Meet અ through ઔ. Hear, match and trace.",
   badge: "Unit 1",
   color: "#58cc02",
   bgTint: "#f1fce8",
@@ -268,7 +268,7 @@ export const LEVEL_1: Level = {
           "ક",
           "ka",
           "plain k (no puff)",
-          "Keep your hand near your mouth — say 'ka' with no big puff of air.",
+          "Keep your hand near your mouth. Say 'ka' with no big puff of air.",
           { gu: "કમળ", latin: "kamal", en: "lotus", emoji: "🪷" }
         ),
         LT_ITEM(
@@ -405,9 +405,9 @@ export const LEVEL_1: Level = {
         WORD_ITEM("w-chakh", "ચખ", "chakh", "taste it", "😋", "Blend ચ (cha) + ખ (kh) = chakh!", "ચ"),
       ],
       dialogue: [
-        { speaker: "Morli", emoji: "🦚", gu: "ગ અને જ — ગજ!", latin: "ga ane ja — gaj!", en: "'ga' and 'ja' — elephant!" },
-        { speaker: "Dev", emoji: "🥭", gu: "જ અને ગ — જગ!", latin: "ja ane ga — jag!", en: "'ja' and 'ga' — jug!" },
-        { speaker: "Maya", emoji: "🪁", gu: "ખ અને ગ — ખગ!", latin: "kha ane ga — khag!", en: "'kha' and 'ga' — bird!" },
+        { speaker: "Morli", emoji: "🦚", gu: "ગ અને જ: ગજ!", latin: "ga ane ja: gaj!", en: "'ga' and 'ja': elephant!" },
+        { speaker: "Dev", emoji: "🥭", gu: "જ અને ગ: જગ!", latin: "ja ane ga: jag!", en: "'ja' and 'ga': jug!" },
+        { speaker: "Maya", emoji: "🪁", gu: "ખ અને ગ: ખગ!", latin: "kha ane ga: khag!", en: "'kha' and 'ga': bird!" },
       ],
       sentences: [
         { promptEn: "Build: elephant (gaj)", tiles: ["ગ", "જ"], gu: "ગ જ", latin: "gaj" },

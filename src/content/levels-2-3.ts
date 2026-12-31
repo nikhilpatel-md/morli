@@ -188,7 +188,7 @@ export const LEVEL_2: Level = {
       dialogue: [
         { speaker: "Morli", emoji: "🦚", gu: "દ અને ધ બોલો!", latin: "da ane dha bolo!", en: "Say 'da' and 'dha'!" },
         { speaker: "Dev", emoji: "🥭", gu: "દડો અને ધજા!", latin: "Dado ane dhajaa!", en: "Ball and flag!" },
-        { speaker: "Maya", emoji: "🪁", gu: "દ — દડો!", latin: "da — dado!", en: "da — ball!" },
+        { speaker: "Maya", emoji: "🪁", gu: "દ: દડો!", latin: "da: dado!", en: "da: ball!" },
       ],
       sentences: [
         { promptEn: "Build: ball and flag", tiles: ["દડો", "અને", "ધજા"], gu: "દડો અને ધજા", latin: "dado ane dhajaa" },
@@ -216,9 +216,9 @@ export const LEVEL_2: Level = {
         WORD_ITEM("w-jan", "જન", "jan", "people", "👥", "Blend જ (ja) + ન (n) = jan!", "જ"),
       ],
       dialogue: [
-        { speaker: "Morli", emoji: "🦚", gu: "ન — નળ!", latin: "na — nal!", en: "na — faucet!" },
-        { speaker: "Dev", emoji: "🥭", gu: "ન અને ટ — નટ!", latin: "na ane ta — nat!", en: "na and ta — acrobat!" },
-        { speaker: "Maya", emoji: "🪁", gu: "જ અને ન — જન!", latin: "ja ane na — jan!", en: "ja and na — people!" },
+        { speaker: "Morli", emoji: "🦚", gu: "ન: નળ!", latin: "na: nal!", en: "na: faucet!" },
+        { speaker: "Dev", emoji: "🥭", gu: "ન અને ટ: નટ!", latin: "na ane ta: nat!", en: "na and ta: acrobat!" },
+        { speaker: "Maya", emoji: "🪁", gu: "જ અને ન: જન!", latin: "ja ane na: jan!", en: "ja and na: people!" },
       ],
       sentences: [
         { promptEn: "Build: acrobat and people", tiles: ["નટ", "અને", "જન"], gu: "નટ અને જન", latin: "nat ane jan" },
@@ -240,9 +240,9 @@ export const LEVEL_2: Level = {
         WORD_ITEM("w-kanak", "કનક", "kanak", "gold", "✨", "Bonus sounding-out word: blend ક + ન + ક = kanak!", "ક", true),
       ],
       dialogue: [
-        { speaker: "Morli", emoji: "🦚", gu: "ધ અને ન — ધન!", latin: "dha ane na — dhan!", en: "'dha' and 'na' — treasure!" },
-        { speaker: "Dev", emoji: "🥭", gu: "ત અને ન — તન!", latin: "ta ane na — tan!", en: "'ta' and 'na' — body!" },
-        { speaker: "Maya", emoji: "🪁", gu: "ક, ન, ક — કનક!", latin: "ka, na, ka — kanak!", en: "'ka', 'na', 'ka' — gold!" },
+        { speaker: "Morli", emoji: "🦚", gu: "ધ અને ન: ધન!", latin: "dha ane na: dhan!", en: "'dha' and 'na': treasure!" },
+        { speaker: "Dev", emoji: "🥭", gu: "ત અને ન: તન!", latin: "ta ane na: tan!", en: "'ta' and 'na': body!" },
+        { speaker: "Maya", emoji: "🪁", gu: "ક, ન, ક: કનક!", latin: "ka, na, ka: kanak!", en: "'ka', 'na', 'ka': gold!" },
       ],
       sentences: [
         { promptEn: "Build: treasure and gold", tiles: ["ધન", "અને", "કનક"], gu: "ધન અને કનક", latin: "dhan ane kanak" },
@@ -309,8 +309,8 @@ export const LEVEL_3: Level = {
       ],
       dialogue: [
         { speaker: "Morli", emoji: "🦚", gu: "પ અને ફ બોલો!", latin: "pa ane fa bolo!", en: "Say pa and fa!" },
-        { speaker: "Dev", emoji: "🥭", gu: "પ — પતંગ!", latin: "pa — patang!", en: "pa — kite!" },
-        { speaker: "Maya", emoji: "🪁", gu: "ફ — ફળ!", latin: "fa — fal!", en: "fa — fruit!" },
+        { speaker: "Dev", emoji: "🥭", gu: "પ: પતંગ!", latin: "pa: patang!", en: "pa: kite!" },
+        { speaker: "Maya", emoji: "🪁", gu: "ફ: ફળ!", latin: "fa: fal!", en: "fa: fruit!" },
       ],
       sentences: [
         { promptEn: "Build: kite and fruit", tiles: ["પતંગ", "અને", "ફળ"], gu: "પતંગ અને ફળ", latin: "patang ane fal" },
@@ -381,8 +381,8 @@ export const LEVEL_3: Level = {
       ],
       dialogue: [
         { speaker: "Morli", emoji: "🦚", gu: "મ અને ય બોલો!", latin: "ma ane ya bolo!", en: "Say ma and ya!" },
-        { speaker: "Dev", emoji: "🥭", gu: "મ — મગર!", latin: "ma — magar!", en: "ma — crocodile!" },
-        { speaker: "Maya", emoji: "🪁", gu: "ય — યાદ!", latin: "ya — yaad!", en: "ya — memory!" },
+        { speaker: "Dev", emoji: "🥭", gu: "મ: મગર!", latin: "ma: magar!", en: "ma: crocodile!" },
+        { speaker: "Maya", emoji: "🪁", gu: "ય: યાદ!", latin: "ya: yaad!", en: "ya: memory!" },
       ],
       sentences: [
         { promptEn: "Build: bus and crocodile", tiles: ["બસ", "અને", "મગર"], gu: "બસ અને મગર", latin: "bas ane magar" },
@@ -453,8 +453,8 @@ export const LEVEL_3: Level = {
       ],
       dialogue: [
         { speaker: "Morli", emoji: "🦚", gu: "વ અને શ બોલો!", latin: "va ane sha bolo!", en: "Say va and sha!" },
-        { speaker: "Dev", emoji: "🥭", gu: "વ — વડ!", latin: "va — vad!", en: "va — banyan tree!" },
-        { speaker: "Maya", emoji: "🪁", gu: "શ — શંખ!", latin: "sha — shankh!", en: "sha — conch shell!" },
+        { speaker: "Dev", emoji: "🥭", gu: "વ: વડ!", latin: "va: vad!", en: "va: banyan tree!" },
+        { speaker: "Maya", emoji: "🪁", gu: "શ: શંખ!", latin: "sha: shankh!", en: "sha: conch shell!" },
       ],
       sentences: [
         { promptEn: "Build: banyan tree and conch shell", tiles: ["વડ", "અને", "શંખ"], gu: "વડ અને શંખ", latin: "vad ane shankh" },
@@ -518,9 +518,9 @@ export const LEVEL_3: Level = {
         WORD_ITEM("w-nal", "નળ", "nal", "faucet", "🚰", "Blend ન (na) + ળ (La) = nal!", "ન"),
       ],
       dialogue: [
-        { speaker: "Morli", emoji: "🦚", gu: "ળ — ફળ!", latin: "La — fal!", en: "La — fruit!" },
-        { speaker: "Dev", emoji: "🥭", gu: "જ અને ળ — જળ!", latin: "ja ane La — jal!", en: "ja and La — water!" },
-        { speaker: "Maya", emoji: "🪁", gu: "ન અને ળ — નળ!", latin: "na ane La — nal!", en: "na and La — faucet!" },
+        { speaker: "Morli", emoji: "🦚", gu: "ળ: ફળ!", latin: "La: fal!", en: "La: fruit!" },
+        { speaker: "Dev", emoji: "🥭", gu: "જ અને ળ: જળ!", latin: "ja ane La: jal!", en: "ja and La: water!" },
+        { speaker: "Maya", emoji: "🪁", gu: "ન અને ળ: નળ!", latin: "na ane La: nal!", en: "na and La: faucet!" },
       ],
       sentences: [
         { promptEn: "Build: water and fruit", tiles: ["જળ", "અને", "ફળ"], gu: "જળ અને ફળ", latin: "jal ane fal" },
@@ -543,9 +543,9 @@ export const LEVEL_3: Level = {
         WORD_ITEM("w-vad", "વડ", "vad", "banyan tree", "🌳", "Blend વ (va) + ડ (d) = vad!", "વ"),
       ],
       dialogue: [
-        { speaker: "Morli", emoji: "🦚", gu: "ઘ અને ર — ઘર!", latin: "gha ane ra — ghar!", en: "'gha' and 'ra' — house!" },
-        { speaker: "Dev", emoji: "🥭", gu: "ફ અને ળ — ફળ!", latin: "fa ane La — fal!", en: "'fa' and 'La' — fruit!" },
-        { speaker: "Maya", emoji: "🪁", gu: "બ અને સ — બસ!", latin: "ba ane sa — bas!", en: "'ba' and 'sa' — bus!" },
+        { speaker: "Morli", emoji: "🦚", gu: "ઘ અને ર: ઘર!", latin: "gha ane ra: ghar!", en: "'gha' and 'ra': house!" },
+        { speaker: "Dev", emoji: "🥭", gu: "ફ અને ળ: ફળ!", latin: "fa ane La: fal!", en: "'fa' and 'La': fruit!" },
+        { speaker: "Maya", emoji: "🪁", gu: "બ અને સ: બસ!", latin: "ba ane sa: bas!", en: "'ba' and 'sa': bus!" },
       ],
       sentences: [
         { promptEn: "Build: house and banyan tree", tiles: ["ઘર", "અને", "વડ"], gu: "ઘર અને વડ", latin: "ghar ane vad" },
@@ -568,9 +568,9 @@ export const LEVEL_3: Level = {
         WORD_ITEM("w-pavan", "પવન", "pavan", "breeze", "💨", "Sound it out: પ + વ + ન = pavan!", "પ"),
       ],
       dialogue: [
-        { speaker: "Morli", emoji: "🦚", gu: "ક, મ, ળ — કમળ!", latin: "ka, ma, La — kamal!", en: "ka, ma, La — lotus!" },
-        { speaker: "Dev", emoji: "🥭", gu: "મ, ગ, ર — મગર!", latin: "ma, ga, ra — magar!", en: "ma, ga, ra — crocodile!" },
-        { speaker: "Maya", emoji: "🪁", gu: "પ, વ, ન — પવન!", latin: "pa, va, na — pavan!", en: "pa, va, na — breeze!" },
+        { speaker: "Morli", emoji: "🦚", gu: "ક, મ, ળ: કમળ!", latin: "ka, ma, La: kamal!", en: "ka, ma, La: lotus!" },
+        { speaker: "Dev", emoji: "🥭", gu: "મ, ગ, ર: મગર!", latin: "ma, ga, ra: magar!", en: "ma, ga, ra: crocodile!" },
+        { speaker: "Maya", emoji: "🪁", gu: "પ, વ, ન: પવન!", latin: "pa, va, na: pavan!", en: "pa, va, na: breeze!" },
       ],
       sentences: [
         { promptEn: "Build: lotus and breeze", tiles: ["કમળ", "અને", "પવન"], gu: "કમળ અને પવન", latin: "kamal ane pavan" },

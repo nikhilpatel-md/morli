@@ -488,7 +488,7 @@ export const LEVEL_4: Level = {
         },
       ],
       items: [
-        WORD_ITEM("w-ba", "બા", "baa", "grandma (Baa)", "👵", "બ + ા = બા — warm Gujarati word for grandma!", "બા"),
+        WORD_ITEM("w-ba", "બા", "baa", "grandma (Baa)", "👵", "બ + ા = બા. Warm Gujarati word for grandma!", "બા"),
         WORD_ITEM("w-shaak", "શાક", "shaak", "veggie curry", "🥘", "શા (shaa) + ક (k) = shaak!", "શા"),
         WORD_ITEM("w-gaadi", "ગાડી", "gaadi", "car", "🚗", "ગા (gaa) + ડી (dee) = gaadi!", "ગા"),
         WORD_ITEM("w-sooraj", "સૂરજ", "sooraj", "sun", "☀️", "સૂ (soo) + ર (ra) + જ (j) = sooraj!", "સૂ"),
@@ -639,10 +639,10 @@ export const LEVEL_5: Level = {
         },
       ],
       items: [
-        PHRASE_ITEM("p-kemchho", "કેમ છો?", "kem chho?", "How are you?", "😊", "કે (ke) + મ (m) + છો (chho) — polite way to ask anyone!"),
-        PHRASE_ITEM("p-majaamaa", "મજામાં", "majaamaa", "I am great!", "🌟", "ma-jaa-maa — happy answer to 'kem chho?'."),
-        PHRASE_ITEM("p-saaruchhe", "સારું છે", "saaru chhe", "It is good", "👍", "saa-ru chhe — handy everyday phrase!"),
-        PHRASE_ITEM("p-chaalo", "ચાલો", "chaalo", "Let's go!", "🚶", "chaa-lo — say it when heading out!"),
+        PHRASE_ITEM("p-kemchho", "કેમ છો?", "kem chho?", "How are you?", "😊", "કે (ke) + મ (m) + છો (chho). Polite way to ask anyone!"),
+        PHRASE_ITEM("p-majaamaa", "મજામાં", "majaamaa", "I am great!", "🌟", "ma-jaa-maa. Happy answer to 'kem chho?'."),
+        PHRASE_ITEM("p-saaruchhe", "સારું છે", "saaru chhe", "It is good", "👍", "saa-ru chhe. Handy everyday phrase!"),
+        PHRASE_ITEM("p-chaalo", "ચાલો", "chaalo", "Let's go!", "🚶", "chaa-lo. Say it when heading out!"),
       ],
       dialogue: [
         { speaker: "Morli", emoji: "🦚", gu: "કેમ છો?", latin: "Kem chho?", en: "How are you?" },
@@ -715,8 +715,8 @@ export const LEVEL_5: Level = {
         },
       ],
       items: [
-        PHRASE_ITEM("p-naam", "મારું નામ માયા છે", "maaru naam Maya chhe", "My name is Maya", "🪁", "maa-ru naam ... chhe — swap in your own name!"),
-        PHRASE_ITEM("p-ghar", "આ મારું ઘર છે", "aa maaru ghar chhe", "This is my house", "🏠", "aa maa-ru ghar chhe — four easy words!"),
+        PHRASE_ITEM("p-naam", "મારું નામ માયા છે", "maaru naam Maya chhe", "My name is Maya", "🪁", "maa-ru naam ... chhe. Swap in your own name!"),
+        PHRASE_ITEM("p-ghar", "આ મારું ઘર છે", "aa maaru ghar chhe", "This is my house", "🏠", "aa maa-ru ghar chhe. Four easy words!"),
         PHRASE_ITEM("p-dada", "આ મારા દાદા છે", "aa maaraa daadaa chhe", "This is my grandpa", "👴", "Use 'maaraa' with respect for Dada!"),
         PHRASE_ITEM("p-ba", "આ મારી બા છે", "aa maari baa chhe", "This is my grandma", "👵", "Use 'maari' for Baa or Mom!"),
       ],
@@ -818,10 +818,10 @@ export const LEVEL_5: Level = {
         },
       ],
       items: [
-        PHRASE_ITEM("p-ramiye", "ચાલો રમીએ", "chaalo ramee-e", "Let's play!", "⚽", "chaa-lo ra-mee-e — invite a friend to play!"),
-        PHRASE_ITEM("p-paani-aapo", "પાણી આપો", "paani aapo", "Please give water", "💧", "paa-nee aa-po — polite way to ask!"),
-        PHRASE_ITEM("p-khoob-saras", "ખૂબ સરસ", "khoob saras", "Very good!", "🌟", "khoob sa-ras — cheer someone on!"),
-        PHRASE_ITEM("p-fari-malishu", "ફરી મળીશું", "fari malishu", "See you again!", "👋", "fa-ree ma-lee-shu — warm Gujarati goodbye!"),
+        PHRASE_ITEM("p-ramiye", "ચાલો રમીએ", "chaalo ramee-e", "Let's play!", "⚽", "chaa-lo ra-mee-e. Invite a friend to play!"),
+        PHRASE_ITEM("p-paani-aapo", "પાણી આપો", "paani aapo", "Please give water", "💧", "paa-nee aa-po. Polite way to ask!"),
+        PHRASE_ITEM("p-khoob-saras", "ખૂબ સરસ", "khoob saras", "Very good!", "🌟", "khoob sa-ras. Cheer someone on!"),
+        PHRASE_ITEM("p-fari-malishu", "ફરી મળીશું", "fari malishu", "See you again!", "👋", "fa-ree ma-lee-shu. Warm Gujarati goodbye!"),
       ],
       dialogue: [
         { speaker: "Dev", emoji: "🥭", gu: "ચાલો રમીએ!", latin: "Chaalo ramee-e!", en: "Let's play!" },

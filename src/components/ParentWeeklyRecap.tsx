@@ -26,7 +26,7 @@ function plural(n: number, one: string, many = one + "s"): string {
 }
 
 function timeLabel(seconds: number): string {
-  if (seconds <= 0) return "—";
+  if (seconds <= 0) return "0 min";
   if (seconds < 60) return "<1 min";
   return Math.round(seconds / 60) + " min";
 }
@@ -391,7 +391,7 @@ export function ParentWeeklyRecap({
                       item={it}
                       note={
                         (it.sourceGu !== it.gu ? "With the letter " + it.sourceGu + " · " : "") +
-                        (it.corrected ? "Got it right later — keep it fresh" : "Let's listen together")
+                        (it.corrected ? "Got it right later. Keep it fresh." : "Let's listen together")
                       }
                     />
                   ))}

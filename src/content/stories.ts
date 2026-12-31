@@ -114,7 +114,7 @@ export const STORIES: Story[] = [
             { label: "A mouse", gu: "ઉંદર", emoji: "🐭" },
           ],
           correctIndex: 0,
-          explanation: "બા પાસે સફરજન છે — Baa had washed the apple!",
+          explanation: "બા પાસે સફરજન છે: Baa had washed the apple!",
         },
       },
       {
@@ -234,7 +234,7 @@ export const STORIES: Story[] = [
             { label: "Driving a bus", gu: "બસ", emoji: "🚌" },
           ],
           correctIndex: 0,
-          explanation: "ઝાડ પાસે મોર નાચે છે — Morli is dancing near the tree!",
+          explanation: "ઝાડ પાસે મોર નાચે છે: Morli is dancing near the tree!",
         },
       },
       {
@@ -357,7 +357,7 @@ export const STORIES: Story[] = [
             { label: "Books", gu: "પુસ્તક", emoji: "📖" },
           ],
           correctIndex: 0,
-          explanation: "ડબ્બામાં તાજા લાડુ છે — Mama brought fresh ladoos!",
+          explanation: "ડબ્બામાં તાજા લાડુ છે: Mama brought fresh ladoos!",
         },
       },
       {
@@ -478,7 +478,7 @@ export const STORIES: Story[] = [
             { label: "A frog", gu: "દેડકો", emoji: "🐸" },
           ],
           correctIndex: 0,
-          explanation: "મોરલીએ પતંગ પકડી લીધો — Morli caught the kite!",
+          explanation: "મોરલીએ પતંગ પકડી લીધો: Morli caught the kite!",
         },
       },
       {
@@ -592,7 +592,7 @@ export const STORIES: Story[] = [
             { label: "A bus", gu: "બસ", emoji: "🚌" },
           ],
           correctIndex: 0,
-          explanation: "મોર પાસે કેરી છે — the peacock has the mango!",
+          explanation: "મોર પાસે કેરી છે: the peacock has the mango!",
         },
       },
       {
@@ -711,7 +711,7 @@ export const STORIES: Story[] = [
             { label: "Paper kites", gu: "પતંગ", emoji: "🪁" },
           ],
           correctIndex: 0,
-          explanation: "રસોડામાં ગરમ રોટલી અને દાળ છે — Baa cooked warm roti and dal!",
+          explanation: "રસોડામાં ગરમ રોટલી અને દાળ છે: Baa cooked warm roti and dal!",
         },
       },
       {

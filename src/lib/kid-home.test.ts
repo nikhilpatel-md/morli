@@ -42,8 +42,8 @@ describe("v7.7 calm Learn tab with the v7.5 layout", () => {
     expect(read("components/GamesHub.tsx")).toContain("festival-card-");
   });
 
-  it("bumps the service worker cache to v7.7", () => {
+  it("bumps the service worker cache to v7.7.1", () => {
     const sw = readFileSync(join(__dirname, "..", "..", "public", "sw.js"), "utf8");
-    expect(sw).toContain("morli-shell-v7.7-calm-learn");
+    expect(sw).toContain("morli-shell-v7.7.1-no-dashes");
   });
 });
