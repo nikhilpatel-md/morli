@@ -3,16 +3,17 @@
 import { BookOpen, Eye, Play, RotateCcw, Sparkles, Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { WORD_BANK, wordBankByGroup } from "@/content/word-bank";
-import type { WordBankEntry } from "@/content/types";
+import type { KidProgress, WordBankEntry } from "@/content/types";
+import { wordBankDrill, wordBankDrillChoices } from "@/lib/word-bank-drill";
 import { cn } from "@/lib/cn";
 import { playPop, playVictoryFanfare } from "@/lib/sfx";
 import { say } from "@/lib/speech";
 import { Button } from "./ui/button";
 
 export function WordBankView({
-  maxUnlockedLevel,
+  progress,
 }: {
-  maxUnlockedLevel: number;
+  progress: KidProgress;
 }) {
   const groups = useMemo(() => wordBankByGroup(), []);
   const [selectedTag, setSelectedTag] = useState<string>("all");
@@ -28,19 +29,16 @@ export function WordBankView({
     return base;
   }, [selectedTag]);
 
-  const drillWords = useMemo(() => {
-    const unlocked = WORD_BANK.filter((w) => w.levelId <= Math.max(1, maxUnlockedLevel));
-    const pool = selectedTag === "all" ? unlocked : visibleWords;
-    return pool.slice(0, 6);
-  }, [selectedTag, maxUnlockedLevel, visibleWords]);
+  const { words: drillWords, pool: drillPool } = useMemo(
+    () => wordBankDrill(progress, selectedTag),
+    [selectedTag, progress],
+  );
 
   const currentDrillWord: WordBankEntry | undefined = drillWords[drillIdx];
   const drillOptions = useMemo(() => {
     if (!currentDrillWord) return [];
-    const others = WORD_BANK.filter((w) => w.id !== currentDrillWord.id && w.levelId === currentDrillWord.levelId).slice(0, 3);
-    const list = [currentDrillWord, ...others];
-    return list.sort((a, b) => a.id.localeCompare(b.id));
-  }, [currentDrillWord]);
+    return wordBankDrillChoices(currentDrillWord, drillPool);
+  }, [currentDrillWord, drillPool]);
 
   function startDrill() {
     setDrillMode(true);
@@ -163,6 +161,26 @@ export function WordBankView({
             })}
           </div>
           <div className="text-xs font-bold text-soft">Score: {drillScore}</div>
+        </div>
+      ) : drillMode ? (
+        <div data-testid="word-bank-drill-empty" className="card flex flex-col items-center gap-3 p-5 text-center">
+          <BookOpen className="h-8 w-8 text-[#46a302]" />
+          <p className="text-base font-extrabold text-ink">Keep learning with Morli!</p>
+          <p className="text-sm font-medium text-soft">
+            {drillPool.length < 2
+              ? "Learn more letters on the Learn tab. When you can read at least two words here, come back to practice them."
+              : "You haven't learned the letters for this group yet. Choose All to practice words you can read, or keep going with your lessons."}
+          </p>
+          <Button
+            size="md"
+            variant="paper"
+            onClick={() => {
+              setDrillMode(false);
+              setSelectedTag("all");
+            }}
+          >
+            Back to all words
+          </Button>
         </div>
       ) : (
         <>

@@ -1330,12 +1330,7 @@ export function App() {
           </button>
         )}
         {tab === "words" && (
-          <WordBankView
-            maxUnlockedLevel={Math.max(
-              1,
-              ...LEVELS.filter((lv) => levelCompletion(kidProgress, lv.id).done > 0).map((lv) => lv.id)
-            )}
-          />
+          <WordBankView progress={kidProgress} />
         )}
 
         {/* GAMES TAB */}
